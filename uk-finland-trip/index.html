@@ -922,7 +922,7 @@
                 lat: 60.1695, lng: 24.9354, zoom: 13, routeIdx: 7,
                 image: "https://images.unsplash.com/photo-1436491865332-7a61a109cc05?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80",
                 title: "Last of Helsinki, First of Dublin",
-                desc: "A last afternoon at Heureka, near the airport, then an early hop west that breaks the journey home in two. Dublin is a free day: a light city centre afternoon (or Phoenix Park instead), then the TwinkleTown Christmas market at Smithfield after dark.",
+                desc: "A last afternoon at Heureka, near the airport, then an early hop west that breaks the journey home in two. Dublin is a free day by taxi: Malahide Castle from the outside, Malahide village, Howth harbour and the seals, the TwinkleTown Christmas market at Smithfield as the lights come on, then two hours at Penneys on Mary Street.",
                 icon: "fa-house", color: "brand-ice",
                 hotels: [
                     { name: "Hilton Helsinki Airport", area: "Second stay here, indoor walkway to the terminal", dates: "Dec 7 · 1 night", booked: true },
@@ -950,14 +950,19 @@
                             { time: "07:40 AM", text: "Depart HEL on Finnair AY1381 to Dublin, business, operated by Jettime. About 3h20m in the air." },
                             { time: "09:00 AM", text: "Land Dublin. Ireland is two hours behind Finland, so it is nine in the morning here and eleven on the body clock you woke up with." },
                             { time: "09:15 AM", text: "Over to the Hilton Dublin Airport, about five minutes, and drop the bags. Ask for early check-in so the kids can nap." },
-                            { time: "09:30 AM", text: "Breakfast at the hotel, then rest until 12:30. Everyone has been up since five and there is a long flight tomorrow." },
-                            { time: "12:30 PM", text: "Pick one daytime area, not both. Default is the city centre, a taxi of about 30 minutes. Alternative: Phoenix Park (free), where the wild deer herd grazes near the Papal Cross and the Fifteen Acres and the People's Flower Gardens has a playground." },
-                            { time: "01:00 PM", text: "Trinity College front square, free to walk through. The Book of Kells is optional and paid, and it is a slow, quiet museum, so keep it short with the kids if you go in." },
-                            { time: "01:30 PM", text: "Lunch nearby, then walk Grafton Street for the Christmas lights down to St Stephen's Green (free), with its duck pond and playground." },
-                            { time: "04:15 PM", text: "Short taxi to Smithfield." },
-                            { time: "04:30 PM", text: "TwinkleTown Christmas market at Smithfield Square, best once the lights are on. Free entry, open weekdays 11 AM to 9 PM. Kids rides, an ice rink (extra), and dinner from the food stalls. twinkletown.ie" },
-                            { time: "06:30 PM", text: "Taxi back to the Hilton, about 25 minutes, in by 7:00. Repack and early bed for everyone. Leave the hotel at 7:00 AM tomorrow for the 10:40 flight." },
-                            { time: "Backup", text: "If the kids are wiped out, swap the city for Newbridge House and Farm, 20 minutes from the hotel (Tue to Sun 11 to 4). If the weather is dry and you want the sea, Howth harbour, seals and fish and chips, 30 minutes away." }
+                            { time: "09:30 AM", text: "Breakfast at the hotel, then rest at the hotel until about 10:30. Everyone has been up since five and there is a long flight tomorrow." },
+                            { time: "10:45 AM", text: "Taxi to Malahide Castle, about 15 minutes." },
+                            { time: "11:00 AM", text: "See Malahide Castle from the outside only, until 11:20 AM. The grounds are open 9:00 AM to 5:00 PM and the playground is free." },
+                            { time: "11:20 AM", text: "Malahide village and marina, until 12:30 PM. Try some Irish food." },
+                            { time: "12:30 PM", text: "Taxi to Howth, about 20 minutes." },
+                            { time: "12:50 PM", text: "Howth harbour, the piers and the seals, until 3:00 PM. It will be windy, so bring hats and a stroller wind cover." },
+                            { time: "03:00 PM", text: "Taxi to Smithfield, about 40 minutes." },
+                            { time: "03:45 PM", text: "TwinkleTown Christmas market at Smithfield, until 5:30 PM. Open 11:00 AM to 9:00 PM. Sunset is about 4:10 PM, so the lights come on while you are there. twinkletown.ie" },
+                            { time: "05:30 PM", text: "Walk to Mary Street past the Henry Street Christmas lights, about 10 minutes." },
+                            { time: "05:45 PM", text: "Penneys (Primark) on Mary Street, 2 hours of shopping, until 7:45 PM. Open until 9:00 PM on Tuesdays." },
+                            { time: "07:45 PM", text: "Taxi back to the Hilton Dublin Airport, arriving about 8:15 PM. Repack and an early night before tomorrow's 7:00 AM hotel departure for UA981 at 10:40 AM." },
+                            { time: "Weather", text: "Dry, overcast, about 11°C, breezy." },
+                            { time: "Irish food", text: "Irish foods to try: full Irish breakfast, Irish stew, boxty, soda bread and brown bread, fish and chips (from a chipper), seafood chowder, Tayto crisps, Barry's tea, and hot chocolate at the market." }
                         ]
                     }
                 ]
@@ -1388,12 +1393,12 @@
             { city: 'Lapland', name: 'SantaPark', where: '1 Tarvantie, Rovaniemi', when: 'Sun Dec 6, 11:45 AM', status: 'booked', note: 'Heated underground cavern, all day access' },
             { city: 'Lapland', name: 'Santa Claus Village, Arctic Circle', where: 'Rovaniemi', when: 'Sun Dec 6, 4:00 PM', status: 'free', note: 'Entry free, individual activities are not' },
 
-            { city: 'Dublin', name: 'Trinity College front square', where: 'City centre', when: 'Tue Dec 8, 1:00 PM', status: 'free', note: 'Free to walk. Book of Kells optional and paid' },
-            { city: 'Dublin', name: 'Grafton Street lights and St Stephen\'s Green', where: 'City centre', when: 'Tue Dec 8, 1:30 PM', status: 'free', note: 'Christmas lights, duck pond and playground. Lunch nearby' },
-            { city: 'Dublin', name: 'Phoenix Park', where: 'Papal Cross, Fifteen Acres, People\'s Flower Gardens', when: 'Tue Dec 8, alternative to the city centre', status: 'free', note: 'Wild deer herd and a playground. Dark by about 4:10 PM' },
-            { city: 'Dublin', name: 'TwinkleTown Christmas market', where: 'Smithfield Square', when: 'Tue Dec 8, 4:30 to 6:30 PM', status: 'free', note: 'Free entry, weekdays 11 AM to 9 PM. Kids rides, ice rink extra, dinner from the stalls' },
-            { city: 'Dublin', name: 'Howth', where: 'Thirty minutes from the hotel', when: 'Tue Dec 8, alternative', status: 'onday', note: 'Harbour walk, seals and fish and chips. Only if dry' },
-            { city: 'Dublin', name: 'Newbridge House and Farm', where: 'Donabate, twenty minutes from the hotel', when: 'Tue Dec 8, alternative', status: 'onday', note: 'Working 18th century farm, ponies and piglets. Winter hours Tue to Sun, 11 to 4, shut Mondays' },
+            { city: 'Dublin', name: 'Malahide Castle (outside only)', where: 'Malahide, about 15 minutes by taxi from the hotel', when: 'Tue Dec 8, 11:00 AM', status: 'free', note: 'Outside view only, 11:00 to 11:20 AM. Grounds open 9:00 AM to 5:00 PM, playground free' },
+            { city: 'Dublin', name: 'Malahide village and marina', where: 'Malahide', when: 'Tue Dec 8, 11:20 AM', status: 'free', note: 'Until 12:30 PM. Try some Irish food' },
+            { city: 'Dublin', name: 'Howth harbour, piers and seals', where: 'Howth, about 20 minutes by taxi from Malahide', when: 'Tue Dec 8, 12:50 PM', status: 'free', note: 'Until 3:00 PM. Windy, so bring hats and a stroller wind cover' },
+            { city: 'Dublin', name: 'TwinkleTown Christmas market', where: 'Smithfield Square', when: 'Tue Dec 8, 3:45 PM', status: 'free', note: 'Until 5:30 PM. Open 11:00 AM to 9:00 PM. Sunset about 4:10 PM, so the lights come on while you are there' },
+            { city: 'Dublin', name: 'Henry Street Christmas lights', where: 'Henry Street, on the walk from Smithfield to Mary Street', when: 'Tue Dec 8, 5:30 PM', status: 'free', note: 'Walk of about 10 minutes to Penneys on Mary Street' },
+            { city: 'Dublin', name: 'Penneys (Primark)', where: 'Mary Street', when: 'Tue Dec 8, 5:45 PM', status: 'free', note: '2 hours of shopping, until 7:45 PM. Open until 9:00 PM on Tuesdays' },
             { city: 'Dublin', name: 'US Preclearance', where: 'Dublin Airport Terminal 2, ground floor', when: 'Wed Dec 9, from 7:40 AM', status: 'onday', note: 'Not an attraction, but it is the reason to be at T2 three hours early' }
         ];
 
