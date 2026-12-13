@@ -1,0 +1,346 @@
+import * as T from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+const V = (x, y, z) => new T.Vector3(x, y, z);
+const sides = [-1, 1];
+const tau = 2 * Math.PI;
+const mix = T.MathUtils.lerp;
+
+// Batch rigid parts in their parent's local frame, keeping lamps independently dimmable.
+function batch(parent) {
+  const parts = new Map();
+  function add(mat, geo, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
+    geo.applyMatrix4(new T.Matrix4().makeRotationFromEuler(new T.Euler(rx, ry, rz)));
+    geo.translate(x, y, z);
+    if (!parts.has(mat)) parts.set(mat, []);
+    parts.get(mat).push(geo.index ? geo.toNonIndexed() : geo);
+  }
+  function box(mat, x, y, z, w, h, d, r = 0, ...angles) {
+    add(mat, r ? new RoundedBoxGeometry(w, h, d, 1, r) : new T.BoxGeometry(w, h, d),
+      x, y, z, ...angles);
+  }
+  function line(mat, radius, ...points) {
+    const path = new T.CatmullRomCurve3(points, false, 'catmullrom', 0.23);
+    add(mat, new T.TubeGeometry(path, (points.length - 1) * 3, radius, 6));
+  }
+  // Smooth loft over a sequence of transverse sections.
+  function skin(mat, rows) {
+    const n = rows[0].length, idx = [], pos = [], uv = [];
+    rows.forEach((row, j) => row.forEach((p, i) => {
+      pos.push(...p.toArray());
+      uv.push(i / (n - 1), j / (rows.length - 1));
+      const k = j * n + i;
+      if (i && j) idx.push(k - n - 1, k - 1, k, k, k - n, k - n - 1);
+    }));
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    add(mat, g);
+  }
+  function finish() {
+    for (const [mat, geometries] of parts) {
+      const mesh = new T.Mesh(mergeGeometries(geometries), mat);
+      mesh.receiveShadow = !mat.isMeshBasicMaterial;
+      parent.add(mesh);
+    }
+  }
+  return { add, box, line, skin, finish };
+}
+
+let plateMap, flareMap;
+function textures() {
+  if (plateMap) return;
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 208;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#f6f4e6';
+  ctx.fillRect(0, 0, 512, 208);
+  ctx.fillStyle = '#128c98';
+  ctx.fillRect(0, 0, 512, 46);
+  ctx.textAlign = 'center';
+  ctx.font = 'bold italic 36px sans-serif';
+  ctx.fillStyle = '#fff';
+  ctx.fillText('SUNSHINE STATE', 256, 36);
+  ctx.fillStyle = '#0c2235';
+  ctx.font = '900 142px sans-serif';
+  ctx.fillText('COAST', 256, 176, 456);
+  plateMap = new T.CanvasTexture(c);
+  plateMap.colorSpace = T.SRGBColorSpace;
+  plateMap.anisotropy = 4;
+  const f = document.createElement('canvas');
+  f.width = f.height = 128;
+  const fc = f.getContext('2d');
+  const grad = fc.createRadialGradient(64, 64, 0, 64, 64, 64);
+  grad.addColorStop(0, '#fff');
+  grad.addColorStop(0.32, '#ffffff55');
+  grad.addColorStop(1, '#ffffff00');
+  fc.fillStyle = grad;
+  fc.fillRect(0, 0, 128, 128);
+  flareMap = new T.CanvasTexture(f);
+}
+
+export function makeCar(index = 0) {
+  textures();
+  const group = new T.Group();
+  const { add, box, line, skin, finish } = batch(group);
+  const exotic = index === 0, muscle = index === 2, hatch = index === 3;
+  // Half length, half track to body edge, wheelbase, belt, roof and roof ends.
+  const [L, W, base, belt, top, A, C] = [
+    [2.24, 1.035, 2.73, .825, 1.22, -.21, .59],
+    [2.22, .97, 2.68, .865, 1.35, -.32, .58],
+    [2.39, 1.01, 2.84, .92, 1.39, -.26, .72],
+    [2.03, .945, 2.55, .895, 1.49, -.54, 1.26],
+  ][index];
+  const solid = (color, metalness, roughness) => new T.MeshStandardMaterial({
+    color, metalness, roughness, side: T.DoubleSide,
+  });
+  const paint = new T.MeshPhysicalMaterial({
+    color: [0xff5003, 0x0062fa, 0xc40822, 0xe2e9f0][index],
+    metalness: .35, roughness: .24, clearcoat: 1, clearcoatRoughness: .105,
+    side: T.DoubleSide,
+  });
+  const glass = solid(0x09131f, .53, .105);
+  const black = solid(0x10131a, .36, .28);
+  const voidMat = solid(0x040509, .05, .86);
+  const alloy = solid(0x636974, .72, .27);
+  const silver = solid(0xd6dce0, .78, .2);
+  const tire = solid(0x121215, .02, .8);
+  const lens = solid(0x660315, .48, .16);
+  const lit = color => new T.MeshBasicMaterial({ color, side: T.DoubleSide });
+  const led = lit(0xff1029), stop = lit(0x520011), reverse = lit(0x979b9e);
+  const headlight = lit(0xe1fbff);
+  const halo = new T.SpriteMaterial({
+    map: flareMap, color: 0xff001a, blending: T.AdditiveBlending, depthWrite: false,
+  });
+  // Bevelled panels on the front and rear fascias. z is the outer face.
+  function panel(mat, points, z, bevel = .006, depth = .025) {
+    const shape = new T.Shape(points.map(([x, y]) => new T.Vector2(x, y)));
+    add(mat, new T.ExtrudeGeometry(shape, {
+      depth, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 3,
+    }), 0, 0, z > 0 ? z - depth - bevel : z + bevel);
+  }
+  const mirrored = pts => [...pts, ...pts.slice().reverse().map(([x, y]) => [-x, y])];
+  const axle = base / 2;
+  const wheelY = .35;
+  const taper = z => Math.max(0, (Math.abs(z) - axle) / (L - axle));
+  const width = z => W - (exotic ? .097 : .053) * Math.cos(Math.PI * z / base) ** 2
+    - taper(z) ** 2 * (muscle ? .015 : .067);
+  const deck = z => belt - (z < 0 ? (muscle ? .096 : .21) : .004) * taper(z) ** 2
+    + .022 * z / L;
+  const shoulder = z => deck(z) + .061 * Math.exp(-(((Math.abs(z) - axle) / .55) ** 2));
+  function section(z) {
+    const w = width(z), h = deck(z), b = shoulder(z);
+    const dz = Math.abs(z) - axle;
+    const cut = Math.abs(dz) <= .41;
+    const low = cut ? wheelY + Math.sqrt(Math.max(0, .41 ** 2 - dz ** 2)) : .16;
+    const outer = [
+      [.5 * w, h - .008], [.72 * w, mix(h, b, .6) - .012],
+      [.84 * w, b - .012], [.91 * w, b - .027], [.968 * w, b - .062],
+      [.992 * w, b - .1], [w, mix(b - .1, low, .35)],
+      [w - (cut ? 0 : .021), mix(b - .1, low, .81)],
+      [w - (cut ? .004 : .036), low], [w - .082, low - .002],
+    ];
+    return mirrored(outer.slice().reverse()).map(([x, y]) => V(x, y, z));
+  }
+  const zs = [-L, L];
+  for (let i = -50; i <= 50; i++) {
+    const z = i * L / 51;
+    if (Math.abs(Math.abs(z) - axle) > .411) zs.push(z);
+  }
+  for (const s of sides) {
+    zs.push(s * axle - .411, s * axle + .411);
+    for (let i = 0; i <= 36; i++) zs.push(s * axle + .41 * Math.cos(Math.PI * i / 36));
+  }
+  skin(paint, zs.sort((a, b) => a - b).map(section));
+  for (const s of sides) {
+    const z = s * L;
+    const end = section(z).slice(1, -1).map(p => [p.x, p.y]);
+    panel(paint, end, z + s * .004, .003, .024);
+  }
+  box(voidMat, 0, .322, 0, W * 1.32, .328, L * 2 - .06, .045);
+
+  // Wraparound glazing with curved roof crown, raked pillars and quarterlights.
+  const nose = hatch ? -1.23 : exotic ? -1.16 : -.994;
+  const back = hatch ? 1.87 : exotic ? 1.49 : 1.63;
+  const panes = [
+    [nose, 0], [mix(nose, A, .45), .49], [A - .113, .895], [A, .966],
+    [A + .14, .993], [(A + C) / 2, 1], [C - .11, .99], [C, .958],
+    [C + .089, .89], [mix(C, back, .59), .478], [back, 0],
+  ];
+  const foot = z => .814 * W + .024 * Math.cos(z * 2);
+  const cabin = panes.map(([z, t]) => {
+    const h = mix(deck(z) - .006, top, t);
+    const w = mix(foot(z) - .025, W * (hatch ? .714 : .627), t);
+    return mirrored([[w + .02, h - .058], [w, h - .029],
+      [w - .045, h - .013], [w * .62, h - .004]]).map(([x, y]) => V(x, y, z));
+  });
+  skin(glass, cabin.slice(0, 4));
+  skin(exotic || hatch ? black : paint, cabin.slice(3, 8));
+  skin(glass, cabin.slice(7));
+  const p = .79 * W;
+  for (const s of sides) {
+    const edge = cabin.map(row => row[s === 1 ? row.length - 1 : 0]);
+    const bottom = panes.map(([z]) => V(s * foot(z), deck(z) - .019, z));
+    const windowRows = edge.map((pt, i) => [bottom[i], pt]);
+    skin(glass, windowRows.slice(0, hatch ? 9 : 10));
+    skin(paint, windowRows.slice(hatch ? 8 : 9));
+    line(paint, .031, ...edge);
+    line(black, .014, ...bottom);
+    line(black, .026, bottom[6], edge[6]);
+    line(paint, hatch ? .057 : .042, bottom[hatch ? 8 : 9], edge[hatch ? 8 : 9]);
+    const x = s * (W - .077);
+    box(black, x, .157, 0, .155, .096, base - .68, .032);
+    box(paint, x + .035 * s, .21, 0, .113, .069, base - .74, .019);
+    const side = (y, z, offset = 0) => V(s * (width(z) + offset), y, z);
+    line(black, .005, side(belt - .113, -.827, -.007), side(.48, -.78),
+      side(.273, -.695, -.018), side(.27, .43, -.019),
+      side(.326, .58, -.012), side(belt - .11, .70, -.007));
+    box(black, s * width(.49), belt - .134, .49, .018, .029, .173, .009, 0, s * .087);
+    if (exotic) {
+      skin(black, [
+        [side(.282, .28, -.012), side(.339, .61, .009)],
+        [side(.52, .566, .009), side(.553, .805, .012)],
+        [side(.659, .827, .01), side(.674, .858, .009)],
+      ]);
+      line(paint, .018, side(.269, .293), side(.414, .676, .024), side(.672, .87, .024));
+    }
+    line(black, .022, V(s * p, belt, -.73), V(s * .966, belt + .067, -.71));
+    box(paint, s * 1.025, belt + .099, -.722, .236, .105, .14, .05, 0, -.21 * s);
+    box(black, s * 1.024, belt + .093, -.679, .207, .088, .071, .034, 0, -.21 * s);
+    box(alloy, s * 1.024, belt + .094, -.644, .165, .058, .01, .004, 0, -.21 * s);
+    for (const a of sides) {
+      const arch = Array.from({ length: 19 }, (_, i) => {
+        const t = Math.PI * i / 18;
+        return side(wheelY + .411 * Math.sin(t), a * axle + .411 * Math.cos(t), -.006);
+      });
+      line(hatch ? black : paint, hatch ? .028 : .013, ...arch);
+      skin(voidMat, arch.map(v => [v, V(.61 * s, v.y, v.z)]));
+    }
+  }
+
+  const R = width(L), F = width(-L), y = deck(L), h = deck(-L);
+  // Recessed tail panel and raised perimeter lip.
+  panel(black, mirrored([[R - .041, y - .085], [R - .117, y - .307],
+    [.387, y - .307], [.27, y - .24]]), L + .024);
+  panel(black, mirrored([[R - .052, .204], [R - .058, .302], [.55, .422], [.29, .453]]),
+    L + .033);
+  box(black, 0, .154, L - .13, 1.72, .098, .371, .035);
+  box(black, 0, .438, L + .05, .552, .249, .054, .022);
+  const plate = new T.MeshBasicMaterial({ map: plateMap });
+  add(plate, new T.PlaneGeometry(.49, .2), 0, .439, L + .08);
+  for (let i = -3; i <= 3; i++) {
+    box(black, i * .137, .195, L - .006, .025, .164, .254, .006, -.38);
+  }
+  for (const s of sides) {
+    for (let j = 0; j < 5; j++) {
+      box(alloy, s * .58, y - .203 - j * .019, L + .025, .47 - j * .031, .005, .01);
+    }
+    const tail = (x, dy) => V(s * x, y - dy, L + .068);
+    if (muscle) {
+      for (let j = 0; j < 3; j++) {
+        const x = .48 + j * .147;
+        box(lens, s * x, y - .192, L + .042, .115, .184, .043, .018, 0, 0, -.18 * s);
+        box(led, s * x, y - .192, L + .066, .062, .146, .015, .007, 0, 0, -.18 * s);
+      }
+    } else {
+      const strip = [tail(exotic ? .015 : .33, .143), tail(.582, .134),
+        tail(R - .115, .129), tail(R - .083, .146), tail(R - .121, .204),
+        tail(hatch ? .559 : .685, .219)];
+      line(lens, .036, ...strip.map(v => v.clone().add(V(0, 0, -.034))));
+      line(led, .016, ...strip);
+      line(stop, .012, tail(.437, .181), tail(.686, .171), tail(R - .161, .168));
+    }
+    const flare = new T.Sprite(halo);
+    flare.position.set(s * .635, y - .145, L + .091);
+    flare.scale.set(.9, .31, 1);
+    group.add(flare);
+    box(reverse, s * .335, y - .199, L + .045, .09, .022, .016, .006);
+    box(lens, s * .806, .387, L + .019, .153, .028, .022, .008);
+    const dual = muscle || index === 1;
+    for (let i = 0; i < (dual ? 2 : 1); i++) {
+      const x = s * (dual ? .587 + i * .15 : .64);
+      const r = dual ? .068 : .09;
+      add(silver, new T.CylinderGeometry(r, r, .171, 28), x, .269, L + .005, Math.PI / 2);
+      add(voidMat, new T.CircleGeometry(r - .012, 28), x, .269, L + .092);
+      add(alloy, new T.TorusGeometry(r - .006, .007, 8, 28), x, .269, L + .093);
+    }
+    // Front split intakes and swept LED running lights.
+    panel(black, [[.49, .235], [.54, h - .172], [F - .101, h - .164], [F - .065, .221]]
+      .map(([x, y]) => [s * x, y]), -L - .023);
+    box(glass, s * .667, h - .116, -L - .015, .45, .109, .049, .024, 0, 0, s * .061);
+    line(headlight, .014, V(s * .46, h - .109, -L - .043),
+      V(s * .814, h - .086, -L - .043), V(s * .86, h - .132, -L - .043));
+    for (let j = 0; j < 3; j++) {
+      box(headlight, s * (.617 + .062 * j), h - .128, -L - .042, .037, .025, .01);
+    }
+    line(black, .005, ...Array.from({ length: 10 }, (_, i) => {
+      const z = mix(-L, nose, i / 9);
+      return V(s * .5 * width(z), deck(z) - .008, z);
+    }));
+  }
+  panel(voidMat, mirrored([[.459, .21], [.39, h - .146]]), -L - .027);
+  box(black, 0, .155, -L + .035, 1.84, .067, .234, .03);
+  const wingY = hatch ? top + .018 : y + (exotic ? .117 : .065);
+  const wingZ = hatch ? C + .245 : L - .092;
+  for (const s of sides) {
+    box(black, s * .498, wingY - .086, wingZ - .04, .052, .169, .151, .015, -.29);
+    if (exotic || hatch) box(black, s * .831, wingY, wingZ, .026, .112, .249, .012, -.13);
+  }
+  box(muscle ? paint : black, 0, wingY, wingZ, 1.68, .051, .233, .024, -.121);
+  box(stop, 0, wingY + .002, wingZ + .118, .503, .019, .011);
+  if (exotic) {
+    for (let i = 0; i < 6; i++) box(black, 0, y + .008, 1.532 + i * .077, 1.11, .027, .05, .01);
+  }
+  finish();
+
+  // Build one wheel around X; mirror the complete assembly for the left side.
+  const wheel = new T.Group();
+  const rim = batch(wheel);
+  const ring = (m, x, r, t) => rim.add(m, new T.TorusGeometry(r, t, 6, 32), x, 0, 0, 0, Math.PI / 2);
+  const disc = (m, x, r, d) => rim.add(m, new T.CylinderGeometry(r, r, d, 32), x, 0, 0, 0, 0, Math.PI / 2);
+  disc(tire, 0, .35, .214);
+  ring(tire, .096, .3, .051);
+  ring(tire, -.096, .3, .051);
+  disc(black, .121, .268, .046);
+  disc(alloy, .144, .205, .009);
+  ring(silver, .151, .257, .009);
+  ring(black, .15, .225, .012);
+  disc(black, .155, .067, .046);
+  disc(silver, .18, .036, .007);
+  for (let i = 0; i < (hatch ? 10 : 5); i++) {
+    const angle = tau * i / (hatch ? 10 : 5);
+    const at = (r, a) => V(.164, r * Math.cos(a), r * Math.sin(a));
+    for (const d of hatch || muscle ? [0] : sides) {
+      rim.line(hatch ? silver : alloy, muscle ? .032 : .015,
+        at(.046, angle), at(.135, angle + .05 * d), at(.25, angle + .204 * d));
+    }
+    if (i < 5) rim.add(silver, new T.SphereGeometry(.009, 8, 6),
+      .18, .051 * Math.cos(i * tau / 5), .051 * Math.sin(i * tau / 5));
+  }
+  rim.finish();
+  const wheels = [];
+  for (const s of sides) for (const end of sides) {
+    const pivot = new T.Group(), rolling = wheel.clone();
+    pivot.position.set(s * (W - .153), wheelY, end * axle);
+    rolling.scale.x = s;
+    pivot.add(rolling);
+    group.add(pivot);
+    wheels.push({ pivot, rolling, front: end < 0 });
+  }
+  function animate(steer, spin, braking, reversing) {
+    for (const { pivot, rolling, front } of wheels) {
+      if (front) pivot.rotation.y = -steer;
+      rolling.rotation.x = -spin;
+    }
+    led.color.setHex(braking ? 0xff6561 : 0xff1029);
+    stop.color.setHex(braking ? 0xff1021 : 0x520011);
+    halo.opacity = braking ? .98 : .42;
+    reverse.color.setHex(reversing ? 0xffffff : 0x454650);
+  }
+  animate(0, 0, false, false);
+  return { group, animate };
+}
