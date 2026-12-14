@@ -1,11 +1,15 @@
 import * as T from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { TessellateModifier } from 'three/addons/modifiers/TessellateModifier.js';
+import { bodyDamage, paneUV } from './body-damage.js';
 
 const V = (x, y, z) => new T.Vector3(x, y, z);
 const sides = [-1, 1];
 const tau = 2 * Math.PI;
 const mix = T.MathUtils.lerp;
+// Long, flat triangles would bridge over a dent in the middle of a bumper.
+const subdivide = new TessellateModifier(.4, 5);
 
 // Batch rigid parts in their parent's local frame, keeping lamps independently dimmable.
 function batch(parent) {
@@ -14,22 +18,25 @@ function batch(parent) {
     geo.applyMatrix4(new T.Matrix4().makeRotationFromEuler(new T.Euler(rx, ry, rz)));
     geo.translate(x, y, z);
     if (!parts.has(mat)) parts.set(mat, []);
-    parts.get(mat).push(geo.index ? geo.toNonIndexed() : geo);
+    // Preserve shared vertices on the body loft, tubes and wheels. The damage
+    // pass then moves each of those vertices only once per hit.
+    parts.get(mat).push(geo.index ? geo : mergeVertices(geo, .00001));
   }
   function box(mat, x, y, z, w, h, d, r = 0, ...angles) {
-    add(mat, r ? new RoundedBoxGeometry(w, h, d, 1, r) : new T.BoxGeometry(w, h, d),
-      x, y, z, ...angles);
+    const g = r ? new RoundedBoxGeometry(w, h, d, 1, r) : new T.BoxGeometry(w, h, d);
+    add(mat, w > .8 || d > .8 ? subdivide.modify(g) : g, x, y, z, ...angles);
   }
   function line(mat, radius, ...points) {
     const path = new T.CatmullRomCurve3(points, false, 'catmullrom', 0.23);
     add(mat, new T.TubeGeometry(path, (points.length - 1) * 3, radius, 6));
   }
   // Smooth loft over a sequence of transverse sections.
-  function skin(mat, rows) {
+  function skin(mat, rows, uvAt) {
     const n = rows[0].length, idx = [], pos = [], uv = [];
     rows.forEach((row, j) => row.forEach((p, i) => {
       pos.push(...p.toArray());
-      uv.push(i / (n - 1), j / (rows.length - 1));
+      if (uvAt) uv.push(...uvAt(p, i, j));
+      else uv.push(i / (n - 1), j / (rows.length - 1));
       const k = j * n + i;
       if (i && j) idx.push(k - n - 1, k - 1, k, k, k - n, k - n - 1);
     }));
@@ -119,9 +126,9 @@ export function makeCar(index = 0) {
   // Bevelled panels on the front and rear fascias. z is the outer face.
   function panel(mat, points, z, bevel = .006, depth = .025) {
     const shape = new T.Shape(points.map(([x, y]) => new T.Vector2(x, y)));
-    add(mat, new T.ExtrudeGeometry(shape, {
+    add(mat, subdivide.modify(new T.ExtrudeGeometry(shape, {
       depth, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 3,
-    }), 0, 0, z > 0 ? z - depth - bevel : z + bevel);
+    })), 0, 0, z > 0 ? z - depth - bevel : z + bevel);
   }
   const mirrored = pts => [...pts, ...pts.slice().reverse().map(([x, y]) => [-x, y])];
   const axle = base / 2;
@@ -144,7 +151,9 @@ export function makeCar(index = 0) {
       [w - (cut ? 0 : .021), mix(b - .1, low, .81)],
       [w - (cut ? .004 : .036), low], [w - .082, low - .002],
     ];
-    return mirrored(outer.slice().reverse()).map(([x, y]) => V(x, y, z));
+    const row = mirrored(outer.slice().reverse());
+    row.splice(outer.length, 0, [-.23 * w, h], [0, h], [.23 * w, h]);
+    return row.map(([x, y]) => V(x, y, z));
   }
   const zs = [-L, L];
   for (let i = -50; i <= 50; i++) {
@@ -178,15 +187,17 @@ export function makeCar(index = 0) {
     return mirrored([[w + .02, h - .058], [w, h - .029],
       [w - .045, h - .013], [w * .62, h - .004]]).map(([x, y]) => V(x, y, z));
   });
-  skin(glass, cabin.slice(0, 4));
+  skin(glass, cabin.slice(0, 4), v => paneUV(0, .5 + v.x / 1.8, (v.z - nose) / (A - nose)));
   skin(exotic || hatch ? black : paint, cabin.slice(3, 8));
-  skin(glass, cabin.slice(7));
+  skin(glass, cabin.slice(7), v => paneUV(1, .5 + v.x / 1.8, (back - v.z) / (back - C)));
   const p = .79 * W;
   for (const s of sides) {
     const edge = cabin.map(row => row[s === 1 ? row.length - 1 : 0]);
     const bottom = panes.map(([z]) => V(s * foot(z), deck(z) - .019, z));
     const windowRows = edge.map((pt, i) => [bottom[i], pt]);
-    skin(glass, windowRows.slice(0, hatch ? 9 : 10));
+    const windowEnd = hatch ? 8 : 9;
+    skin(glass, windowRows.slice(0, windowEnd + 1),
+      (v, i) => paneUV(s < 0 ? 2 : 3, (v.z - nose) / (panes[windowEnd][0] - nose), i));
     skin(paint, windowRows.slice(hatch ? 8 : 9));
     line(paint, .031, ...edge);
     line(black, .014, ...bottom);
@@ -235,6 +246,7 @@ export function makeCar(index = 0) {
   for (let i = -3; i <= 3; i++) {
     box(black, i * .137, .195, L - .006, .025, .164, .254, .006, -.38);
   }
+  const flares = [];
   for (const s of sides) {
     for (let j = 0; j < 5; j++) {
       box(alloy, s * .58, y - .203 - j * .019, L + .025, .47 - j * .031, .005, .01);
@@ -257,6 +269,7 @@ export function makeCar(index = 0) {
     const flare = new T.Sprite(halo);
     flare.position.set(s * .635, y - .145, L + .091);
     flare.scale.set(.9, .31, 1);
+    flares.push(flare);
     group.add(flare);
     box(reverse, s * .335, y - .199, L + .045, .09, .022, .016, .006);
     box(lens, s * .806, .387, L + .019, .153, .028, .022, .008);
@@ -271,7 +284,7 @@ export function makeCar(index = 0) {
     // Front split intakes and swept LED running lights.
     panel(black, [[.49, .235], [.54, h - .172], [F - .101, h - .164], [F - .065, .221]]
       .map(([x, y]) => [s * x, y]), -L - .023);
-    box(glass, s * .667, h - .116, -L - .015, .45, .109, .049, .024, 0, 0, s * .061);
+    box(black, s * .667, h - .116, -L - .015, .45, .109, .049, .024, 0, 0, s * .061);
     line(headlight, .014, V(s * .46, h - .109, -L - .043),
       V(s * .814, h - .086, -L - .043), V(s * .86, h - .132, -L - .043));
     for (let j = 0; j < 3; j++) {
@@ -296,6 +309,8 @@ export function makeCar(index = 0) {
     for (let i = 0; i < 6; i++) box(black, 0, y + .008, 1.532 + i * .077, 1.11, .027, .05, .01);
   }
   finish();
+  const updateDamage = bodyDamage(group, L, W, belt, flares,
+    { paint, glass, led, stop, reverse, headlight, lens });
 
   // Build one wheel around X; mirror the complete assembly for the left side.
   const wheel = new T.Group();
@@ -323,16 +338,22 @@ export function makeCar(index = 0) {
   }
   rim.finish();
   const wheels = [];
-  for (const s of sides) for (const end of sides) {
+  // Physics supplies wheel offsets in axle order: FL, FR, RL, RR.
+  for (const end of sides) for (const s of sides) {
     const pivot = new T.Group(), rolling = wheel.clone();
     pivot.position.set(s * (W - .153), wheelY, end * axle);
     rolling.scale.x = s;
     pivot.add(rolling);
     group.add(pivot);
-    wheels.push({ pivot, rolling, front: end < 0 });
+    wheels.push({ pivot, rolling, front: end < 0, side: s });
   }
-  function animate(steer, spin, braking, reversing) {
-    for (const { pivot, rolling, front } of wheels) {
+  function animate(steer, spin, braking, reversing, car = null) {
+    updateDamage(car);
+    for (let i = 0; i < wheels.length; i++) {
+      const { pivot, rolling, front, side } = wheels[i];
+      const travel = car?.wheelTravel?.[i] ?? 0;
+      pivot.position.y = wheelY + travel;
+      pivot.rotation.z = side * travel * .36;
       if (front) pivot.rotation.y = -steer;
       rolling.rotation.x = -spin;
     }

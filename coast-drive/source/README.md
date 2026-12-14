@@ -13,7 +13,7 @@ npm ci
 npm run dev
 ```
 
-To test the simulation and refresh the single HTML file served by GitHub Pages:
+Run the tests before refreshing the single HTML file served by GitHub Pages:
 
 ```sh
 npm test
@@ -28,18 +28,38 @@ Three.js, Lucide or the fonts.
 
 ## Driving
 
+To try a jump, accelerate straight from the starting lane. The first rise
+is just beyond the lights. Cyan chevrons on the map mark all six crests.
+Watch for slower traffic just after landing.
+
 - `W` / `↑`: accelerate. `S` / `↓`: brake, then hold to reverse.
 - `A` / `D` or `←` / `→`: progressive steering. `Space`: handbrake.
 - `Q` / `E`: downshift / upshift and select manual. `M`: toggle automatic.
-- `G`: garage. Pick a car and press Drive to restart with it. `R`: reset.
-- `C`: cycle chase, wide chase and bumper cameras. `V`: toggle sound.
+- `G`: garage. Drag to rotate the preview. Pick a car and press Drive to
+  restart with it, or close the garage to continue your current drive.
+- `H` or tap Repair: fix the car in place. `R`: restart at the original street.
+- `C`: cycle chase, wide chase and bumper cameras. Drag over the scene to
+  look around. Release to let the camera follow the car again.
+- `V`: mute or unmute. Sound starts with your first key or tap and fades out
+  in the menus. Web Audio synthesizes each engine, passing traffic, tire
+  squeal and impacts locally.
 - `F`: fullscreen where supported. `Esc` / `P`: pause or resume.
 - Touchscreens have independent steering and pedal buttons. Tap the gear
   indicator for auto/manual. Landscape offers more space for the controls.
 
-The driving model uses a fixed 120 Hz simulation with longitudinal drive,
-braking, drag, lateral tire forces, yaw inertia and limited rear grip under
-handbraking. It models handling on flat streets, not full suspension or damage.
+## How the car responds
+
+At 120 Hz, four spring and damper contacts sample the same road heights as the
+visible street. A wheel that lifts off stops contributing grip. A hard landing
+compresses the springs and kicks the camera. In a slide, the chase camera
+follows some of the car's sideways momentum. The system setting for reduced
+motion disables camera shake, speed zoom and streaks.
+
+The damage diagram shows which panels took a hit. A front impact
+can cut power and steering lock. Damage at the rear reduces grip there,
+and a side impact can make the steering pull. Repairs restore handling as
+well as the bodywork. Opening and closing the garage does not fix damage.
+
 Traffic follows lanes with synchronized lights and makes U-turns at the coast.
 Other vehicles act as moving obstacles; collisions transfer momentum to the
 player, not back to traffic. The 3D buffer scales down on slow devices during

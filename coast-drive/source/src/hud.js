@@ -1,8 +1,11 @@
 import { streets, avenues } from './city.js'
+import { rises } from './terrain.js'
 
 export const $ = id => document.getElementById(id)
 const map = $('map').getContext('2d')
 const tach = $('tach').getContext('2d')
+const motion = $('motion').getContext('2d')
+const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 const tau = 2 * Math.PI
 
 function circle(ctx, x, y, r, color) {
@@ -22,18 +25,33 @@ function radar(car, traffic) {
   map.save()
   map.scale(1.48, 1.48)
   map.translate(-car.x, -car.z)
-  map.fillStyle = '#16637a'
+  map.fillStyle = '#143449'
   map.fillRect(-500, -500, 1000, 1000)
-  map.fillStyle = '#75828d'
+  map.fillStyle = '#63687e'
   map.fillRect(-322, -322, 644, 644)
   for (let i = -3; i < 3; i++) for (let j = -3; j < 3; j++) {
     const x = i * 104, z = j * 104
-    map.fillStyle = (i * 5 + j + 4) % 9 === 0 ? '#285848' : '#202c38'
+    map.fillStyle = (i * 5 + j + 4) % 9 === 0 ? '#184344' : '#14172b'
     map.beginPath()
     map.roundRect(x + 9, z + 9, 86, 86, 5)
     map.fill()
     map.fillStyle = '#ffffff0e'
     for (const dx of [13, 54]) for (const dz of [13, 54]) map.fillRect(x + dx, z + dz, 37, 37)
+  }
+  map.strokeStyle = '#77f9fb'
+  map.lineWidth = 3.5
+  for (const span of rises) {
+    map.save()
+    map.translate(span.x, span.z)
+    if (span.east) map.rotate(Math.PI / 2)
+    map.beginPath()
+    for (const y of [-3, 4]) {
+      map.moveTo(-7, y + 4)
+      map.lineTo(0, y - 2)
+      map.lineTo(7, y + 4)
+    }
+    map.stroke()
+    map.restore()
   }
   for (const t of traffic) {
     if (Math.abs(t.x - car.x) < 145 && Math.abs(t.z - car.z) < 145) circle(map, t.x, t.z, 2.8, '#ffffffc9')
@@ -64,7 +82,7 @@ function radar(car, traffic) {
   map.beginPath()
   map.arc(220, 220, 212, 0, tau)
   map.lineWidth = 6
-  map.strokeStyle = '#ffffffbd'
+  map.strokeStyle = '#cfddeb77'
   map.stroke()
   map.restore()
   const ix = Math.round(car.x / 104), iz = Math.round(car.z / 104)
@@ -124,8 +142,81 @@ export function notify(text) {
   timeout = setTimeout(() => { $('notice').style.opacity = 0 }, 1300)
 }
 
-export function drawHud(car, traffic) {
+const zones = ['front', 'rear', 'left', 'right']
+let lastDamage = {}
+function condition(damage) {
+  if (lastDamage.total === damage.total && zones.every(zone => lastDamage[zone] === damage[zone])) return
+  lastDamage = { ...damage }
+  const amount = Math.ceil(damage.total * 100)
+  $('damage').textContent = `${amount}%`
+  $('repair').disabled = amount === 0
+  $('repair').setAttribute('aria-label', `${amount}% damage. Repair car`)
+  for (const zone of zones) {
+    const value = damage[zone]
+    $(zone).style.fill = value > 0 ? `hsl(${48 * (1 - value)}, 100%, 59%)` : '#d9e4ec'
+  }
+}
+
+let air = 0, linger = 0
+function telemetry(car, dt) {
+  const el = $('stunt')
+  const speed = Math.hypot(car.vx, car.vz)
+  const drift = Math.atan2(Math.abs(car.vx * Math.cos(car.heading) + car.vz * Math.sin(car.heading)), Math.abs(car.speed))
+  air = car.grounded ? 0 : air + dt
+  if (air > .12 || (car.grounded && car.slip > .35 && drift > .19 && speed > 6)) {
+    el.firstElementChild.textContent = air ? 'AIR TIME' : 'DRIFT'
+    el.lastElementChild.textContent = air ? air.toFixed(1) + ' s' : Math.round(drift * 180 / Math.PI) + '°'
+    linger = .55
+  } else linger -= dt
+  el.hidden = linger <= 0
+}
+
+// Faint tapered streaks live on a small, transparent layer rather than
+// sampling or blurring the full WebGL framebuffer on phones.
+let phase = 0, flash = 0, painted = false
+function speedLines(car, dt, impact, landing) {
+  const speed = Math.hypot(car.vx, car.vz)
+  const intensity = Math.min(1, Math.max(0, (speed - 29) / 34))
+  flash = Math.max(flash * Math.exp(-10 * dt), Math.min(.6, (Math.max(impact, landing) - 4) / 43))
+  const { canvas } = motion
+  if (painted) motion.clearRect(0, 0, canvas.width, canvas.height)
+  painted = !reduced.matches && (intensity > 0 || flash > .015)
+  if (!painted) return
+  const w = Math.round(innerWidth / 2), h = Math.round(innerHeight / 2)
+  if (canvas.width !== w || canvas.height !== h) {
+    canvas.width = w
+    canvas.height = h
+  }
+  motion.save()
+  motion.translate(w * .5, h * .43)
+  motion.scale(w * .5, h * .57)
+  if (flash > .015) {
+    const tint = motion.createRadialGradient(0, 0, .45, 0, 0, 1.22)
+    tint.addColorStop(0, 'transparent')
+    tint.addColorStop(1, `rgba(255,71,21,${flash})`)
+    motion.fillStyle = tint
+    motion.fillRect(-1, -1, 2, 2)
+  }
+  phase += dt * speed * .038
+  motion.beginPath()
+  for (let i = 0; i < 76 && intensity; i++) {
+    const a = i * 2.4, x = Math.cos(a), y = Math.sin(a)
+    const r = .79 + ((i * .577 + phase) % 1) * .75
+    const length = intensity * .28
+    motion.moveTo(x * r, y * r)
+    motion.lineTo(x * (r + length), y * (r + length))
+    motion.lineTo(x * (r + length) - y * .006, y * (r + length) + x * .006)
+  }
+  motion.fillStyle = `rgba(222,242,255,${.28 * intensity})`
+  motion.fill()
+  motion.restore()
+}
+
+export function drawHud(car, traffic, dt, impact, landing) {
   document.body.classList.toggle('moving', Math.abs(car.speed) > 2)
+  condition(car.damage)
+  telemetry(car, dt)
+  speedLines(car, dt, impact, landing)
   radar(car, traffic)
   dial(car)
 }
