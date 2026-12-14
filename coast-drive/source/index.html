@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#122330">
+  <title>Coast Drive: Free Roam</title>
+  <link rel="icon" href="data:,">
+</head>
+<body>
+  <canvas id="game" aria-label="Coast Drive 3D city"></canvas>
+  <div id="shade"></div>
+  <header>
+    <div id="brand"><div class="wordmark"><i></i><i></i><i></i>COAST<span>DRIVE</span></div>
+      <div class="mode"><b></b>FREE ROAM</div>
+    </div>
+    <nav aria-label="Driving options">
+      <button id="garage" title="Garage (G)"><i data-lucide="car-front"></i><span>Garage</span><kbd>G</kbd></button>
+      <button id="audio" title="Toggle sound (V)" aria-label="Toggle sound"><i data-lucide="volume-x"></i></button>
+      <button id="camera" title="Switch camera (C)" aria-label="Switch camera"><i data-lucide="camera"></i></button>
+      <button id="fullscreen" title="Fullscreen (F)" aria-label="Fullscreen"><i data-lucide="maximize"></i></button>
+      <button id="pause" title="Pause and controls (Esc)" aria-label="Pause and controls"><i data-lucide="pause"></i></button>
+    </nav>
+  </header>
+  <main id="hud">
+    <section id="radar">
+      <canvas width="440" height="440" id="map" aria-label="Street map"></canvas>
+      <div id="street"><i data-lucide="map-pin"></i><span>Ocean Drive</span></div>
+    </section>
+    <div id="hints">
+      <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Drive</span>
+      <span><kbd>Space</kbd> Handbrake</span>
+      <span><kbd>Q</kbd><kbd>E</kbd> Shift</span>
+      <span><kbd>R</kbd> Reset</span>
+    </div>
+    <section id="dial">
+      <canvas id="tach" width="580" height="580" aria-hidden="true"></canvas>
+      <div id="speed">0</div><div class="units">KM/H</div>
+      <button id="gear" title="Toggle automatic / manual (M)"><b>1</b><span>AUTO</span></button>
+    </section>
+    <div id="touch">
+      <button data-key="KeyA" aria-label="Left"><i data-lucide="chevron-left"></i></button>
+      <button data-key="KeyD" aria-label="Right"><i data-lucide="chevron-right"></i></button>
+      <div class="aux"><button data-key="KeyQ">−</button><button data-key="KeyE">+</button>
+        <button data-key="KeyR" aria-label="Reset"><i data-lucide="rotate-ccw"></i></button>
+        <button data-key="Space">Drift</button></div>
+      <button data-key="KeyS">Brake<br>Rev</button><button data-key="KeyW">Gas</button>
+    </div>
+  </main>
+  <div id="notice" role="status"></div>
+  <section id="menu" hidden>
+    <div class="panel">
+      <p class="eyebrow">FREE ROAM</p><h1>Paused</h1>
+      <div id="controls">
+        <div>Accelerate <kbd>W / ↑</kbd></div><div>Brake · hold to reverse <kbd>S / ↓</kbd></div>
+        <div>Steer <kbd>A D / ← →</kbd></div><div>Handbrake <kbd>Space</kbd></div>
+        <div>Shift down / up <kbd>Q E</kbd></div><div>Auto / manual <kbd>M</kbd></div>
+        <div>Camera <kbd>C</kbd></div><div>Reset car <kbd>R</kbd></div>
+        <div>Sound <kbd>V</kbd></div><div>Garage <kbd>G</kbd></div>
+      </div>
+      <button id="resume" class="primary"><i data-lucide="play"></i>Resume drive</button>
+    </div>
+  </section>
+  <section id="selection" hidden>
+    <button id="close" aria-label="Close garage"><i data-lucide="x"></i></button>
+    <div class="picker">
+      <p class="eyebrow">GARAGE &nbsp; / &nbsp; SELECT YOUR CAR</p>
+      <h1 id="model"></h1><div id="stats"></div>
+      <div id="cars"></div>
+      <button class="primary" id="drive">Drive <i data-lucide="arrow-right"></i></button>
+    </div>
+  </section>
+  <div id="loading"><div class="wordmark"><i></i><i></i><i></i>COAST<span>DRIVE</span></div><p>Building the city…</p></div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

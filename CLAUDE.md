@@ -3,20 +3,22 @@
 Entry point for any agent picking this repo up. Read this first, then the files in
 `docs/agent/` as needed.
 
-**Last updated:** 2026-10-11
+**Last updated:** 2026-12-13
 
 ---
 
 ## What this repo is
 
 A set of hand-written static HTML pages served by GitHub Pages at
-<https://yrameshk26.github.io/static-pages/>. No build step, no framework, no package.json.
-Each page is a single self-contained `index.html` with inline CSS and JS.
+<https://yrameshk26.github.io/static-pages/>. GitHub Pages serves the checked-in HTML
+directly. Only Coast Drive has a local build step.
 
-Two kinds of page live here:
+Three kinds of page live here:
 
 1. **Trip itinerary pages**, the active work. Rich, animated, data-driven single files.
 2. **App support and privacy pages**, mostly static and rarely touched.
+3. **Coast Drive**, a WebGL 2 driving game. Edit `coast-drive/source/` and follow its
+   [README](coast-drive/source/README.md) to regenerate `coast-drive/index.html`.
 
 ## THE REPO IS PUBLIC
 
@@ -99,6 +101,7 @@ model identifier in any committed artefact.
 | Path | Title | State |
 |---|---|---|
 | `index.html` | App Support and Privacy Pages | Small landing page, rarely touched |
+| `coast-drive/index.html` | Coast Drive: Free Roam | Generated single-file game |
 | `uk-finland-trip/index.html` | Winter Expedition, Nov 21 to Dec 9 2026 | **Active.** 1556 lines, the most complex page |
 | `fall-foliage-trip/index.html` | Fall Foliage Road Trip, Oct 9 to 12 2026 | **Active.** about 860 lines |
 | `mora-camping-2026/index.html` | Mora Camping 2026, Samuel de Champlain | Stable. Has a live user checklist |
