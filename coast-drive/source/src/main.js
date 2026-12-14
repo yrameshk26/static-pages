@@ -1,33 +1,42 @@
 import './style.css'
 import * as T from 'three'
-import { createIcons, createElement, Volume2, VolumeX, CarFront, Camera, Maximize, Pause, MapPin,
+import { createIcons, createElement, Volume2, VolumeX, CarFront, Camera, Maximize, Pause, MapPin, Wrench,
   ChevronLeft, ChevronRight, RotateCcw, Play, X, ArrowRight } from 'lucide'
 import { buildCity } from './city.js'
 import { Car, specs } from './physics.js'
 import { makeCar } from './cars.js'
 import { createTraffic } from './traffic.js'
 import { resolveContacts, spawn } from './collisions.js'
-import { groundEffects, engine } from './effects.js'
+import { groundEffects } from './effects.js'
+import { engine } from './audio.js'
+import { ChaseCamera } from './camera.js'
+import { roadHeight, buildRises } from './terrain.js'
+import { vehicleLights } from './lighting.js'
 import { $, notify, drawHud } from './hud.js'
 
-createIcons({ icons: { VolumeX, CarFront, Camera, Maximize, Pause, MapPin, ChevronLeft, ChevronRight, RotateCcw, Play, X, ArrowRight } })
+createIcons({ icons: { Volume2, Wrench, CarFront, Camera, Maximize, Pause, MapPin, ChevronLeft, ChevronRight, RotateCcw, Play, X, ArrowRight } })
 
 function start() {
   const renderer = new T.WebGLRenderer({ canvas: $('game'), antialias: true, powerPreference: 'high-performance' })
-  renderer.shadowMap.enabled = true
-  renderer.shadowMap.type = T.PCFShadowMap
   const scene = new T.Scene()
   const camera = new T.PerspectiveCamera(54, 1, .08, 750)
+  const chase = new ChaseCamera()
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   const city = buildCity(scene, renderer)
+  buildRises(scene)
+  const lights = vehicleLights(scene)
   const trafficGroup = new T.Group()
   scene.add(trafficGroup)
   const traffic = createTraffic(trafficGroup)
   const effects = groundEffects(scene)
   const models = []
   const vehicle = new T.Group()
+  const display = { x: 2.35, z: 46, y: 0, heading: .85, slip: 0, grounded: true,
+    speed: 0, vx: 0, vz: 0, steer: 0, pitch: 0, roll: 0, braking: false }
   scene.add(vehicle)
-  let car, index = 0, selected = 0, mode = 'drive', view = 0, angle = 0
-  let elapsed = 0, accumulator = 0, shake = 0, sound, audible = false
+  let car, index = 0, selected = 0, mode = 'drive', view = 0
+  let elapsed = 0, accumulator = 0, sound, audible = true
+  let drag
   const keys = new Set()
   const cameras = ['Chase', 'Wide chase', 'Bumper']
   let resolution = 1, slowFrames = 0, dirty = true
@@ -51,13 +60,16 @@ function start() {
   function reset() {
     car = new Car(index)
     spawn(car, traffic.cars)
+    car.y = roadHeight(car.x, car.z)
     setModel(index)
-    angle = shake = 0
+    chase.reset()
+    accumulator = 0
   }
   reset()
 
   function clearInput() {
     keys.clear()
+    drag = null
     document.querySelectorAll('.held').forEach(b => b.classList.remove('held'))
   }
   function changeMode(next) {
@@ -68,11 +80,14 @@ function start() {
     $('menu').hidden = mode !== 'paused'
     $('selection').hidden = mode !== 'garage'
     $('hud').hidden = mode !== 'drive'
+    $('motion').hidden = mode !== 'drive'
     document.querySelector('header').hidden = mode !== 'drive'
     $('notice').style.opacity = 0
-    if (mode !== 'drive') sound?.(false, car)
-    if (mode === 'garage') preview(index)
-    else setModel(index)
+    if (mode !== 'drive') sound?.update(false, car)
+    if (mode === 'garage') {
+      display.heading = .85
+      preview(index)
+    } else setModel(index)
   }
   function preview(i) {
     dirty = true
@@ -98,9 +113,34 @@ function start() {
   $('close').onclick = $('resume').onclick = () => changeMode('drive')
   $('garage').onclick = () => changeMode('garage')
   $('pause').onclick = () => changeMode('paused')
+  // Some browsers allow audio only on touch release. Keep the context
+  // gesture-bound and reusable across interrupted mobile audio sessions.
+  function soundUnavailable() {
+    audible = false
+    $('audio').disabled = true
+    $('audio').replaceChildren(createElement(VolumeX))
+    $('audio').setAttribute('aria-pressed', 'false')
+    notify('Sound unavailable in this browser')
+  }
+  function unlockSound() {
+    if (!audible || $('audio').disabled) return
+    try {
+      sound ??= engine()
+      sound.resume()?.catch(soundUnavailable)
+    } catch {
+      soundUnavailable()
+    }
+  }
+  for (const type of ['keydown', 'pointerdown', 'pointerup']) {
+    addEventListener(type, e => {
+      if (!e.repeat && e.target.closest?.('button') !== $('audio')) unlockSound()
+    }, true)
+  }
   $('audio').onclick = () => {
-    sound ??= engine()
     audible = !audible
+    if (audible) unlockSound()
+    else sound?.update(false, car)
+    if ($('audio').disabled) return
     $('audio').replaceChildren(createElement(audible ? Volume2 : VolumeX))
     $('audio').setAttribute('aria-pressed', String(audible))
     notify(audible ? 'Sound on' : 'Sound off')
@@ -108,6 +148,10 @@ function start() {
   $('camera').onclick = () => {
     view = (view + 1) % cameras.length
     notify(cameras[view])
+  }
+  $('repair').onclick = () => {
+    car.repair()
+    notify('Car repaired')
   }
   if (!document.fullscreenEnabled) $('fullscreen').hidden = true
   $('fullscreen').onclick = async () => {
@@ -120,7 +164,7 @@ function start() {
     car.automatic = !car.automatic
     notify(car.automatic ? 'Automatic' : 'Manual · Q / E to shift')
   }
-  const shortcuts = { KeyC: 'camera', KeyV: 'audio', KeyM: 'gear', KeyF: 'fullscreen' }
+  const shortcuts = { KeyC: 'camera', KeyV: 'audio', KeyM: 'gear', KeyF: 'fullscreen', KeyH: 'repair' }
   function press(code) {
     if (code === 'Escape' || code === 'KeyP') return changeMode(mode === 'drive' ? 'paused' : 'drive')
     if (code === 'KeyG') return changeMode(mode === 'garage' ? 'drive' : 'garage')
@@ -145,6 +189,28 @@ function start() {
     if (!e.repeat) press(e.code)
   })
   addEventListener('keyup', e => keys.delete(e.code))
+  // Capture only the pointer that started the orbit. A second finger can
+  // continue to hold a pedal or steer while the camera is moving.
+  for (const surface of [$('game'), $('selection')]) {
+    surface.onpointerdown = e => {
+      if (drag || e.button !== 0 || e.target !== surface) return
+      surface.setPointerCapture(e.pointerId)
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY }
+    }
+    surface.onpointermove = e => {
+      if (drag?.id !== e.pointerId) return
+      const dx = (e.clientX - drag.x) / innerWidth
+      const dy = (e.clientY - drag.y) / innerHeight
+      if (mode === 'garage') display.heading -= dx * Math.PI * 2
+      else chase.drag(dx, dy)
+      dirty = true
+      drag.x = e.clientX
+      drag.y = e.clientY
+    }
+    surface.onlostpointercapture = e => {
+      if (drag?.id === e.pointerId) drag = null
+    }
+  }
   for (const b of document.querySelectorAll('[data-key]')) {
     b.onpointerdown = e => {
       e.preventDefault()
@@ -168,76 +234,56 @@ function start() {
       gas: down('KeyW', 'ArrowUp'), brake: down('KeyS', 'ArrowDown'),
       left: down('KeyA', 'ArrowLeft'), right: down('KeyD', 'ArrowRight'), handbrake: down('Space'),
     }
-    let impact = 0
+    let impact = 0, landing = 0, strongestHit = null
     accumulator += dt
     const tick = 1 / 120
     while (accumulator >= tick) {
       elapsed += tick
       traffic.step(tick, elapsed, car)
-      car.step(tick, input)
-      impact = Math.max(impact, resolveContacts(car, city.blockers, traffic.cars))
+      car.step(tick, input, roadHeight)
+      landing = Math.max(landing, car.landing)
+      const hit = resolveContacts(car, city.blockers, traffic.cars)
+      if (hit > impact) {
+        strongestHit = car.lastHit
+        impact = hit
+      }
       accumulator -= tick
     }
+    // A lighter scrape a few simulation ticks later should not move the
+    // impact burst or dent to the other side of the car in the same frame.
+    if (strongestHit) car.lastHit = strongestHit
     traffic.draw(car)
-    shake = Math.max(shake * Math.exp(-8 * dt), Math.min(.17, impact * .006))
-    sound?.(audible, car, input.gas, impact)
-    vehicle.position.set(car.x, 0, car.z)
+    sound?.update(audible, car, input, impact, traffic.cars, dt, landing)
+    vehicle.position.set(car.x, car.y, car.z)
     vehicle.rotation.set(car.pitch, -car.heading, car.roll, 'YXZ')
-    models[index].animate(car.steer, car.spin, input.brake || input.handbrake, car.gear < 0)
-    effects(car)
-    drawHud(car, traffic.cars)
+    car.braking = !!(input.handbrake || (car.gear < 0 ? input.gas : input.brake))
+    models[index].animate(car.steer, car.spin, car.braking, car.gear < 0, car)
+    effects(car, dt, impact, landing)
+    drawHud(car, traffic.cars, dt, impact, landing)
+    vehicle.visible = view !== 2
+    chase.update(camera, car, city.blockers, view, dt, !!drag, impact, landing, reduced.matches)
   }
 
-  function frameCamera(dt) {
-    const garage = mode === 'garage'
+  function showroom(dt) {
     const narrow = innerWidth <= 590
-    vehicle.visible = garage || view !== 2
-    camera.clearViewOffset()
-    if (garage) {
-      // Stable showroom angle, independent of where the car stopped.
-      vehicle.position.set(2.35, 0, 46)
-      vehicle.rotation.set(0, -.85, 0)
-      const distance = narrow ? 7.85 / camera.aspect : Math.max(6.25, 12.8 / camera.aspect)
-      camera.position.set(2.35, .72 + distance * .175, 46 + distance)
-      camera.lookAt(2.35, .72, 46)
-      camera.fov = 41
-      camera.setViewOffset(innerWidth, innerHeight, narrow ? 0 : -.18 * innerWidth, narrow ? .20 * innerHeight : 0, innerWidth, innerHeight)
-      effects({ x: 2.35, z: 46, heading: .85, slip: 0 })
-      return
-    }
-    angle += (car.heading - angle) * (1 - Math.exp(-10 * dt))
-    if (view === 2) angle = car.heading
-    const wide = view === 1
-    const speed = Math.min(1, Math.abs(car.speed) / 54)
-    let distance = view === 2 ? -1.7 : (wide ? 9.3 : 6.45) + (narrow ? 1.65 : 0)
-    const y = view === 2 ? 1 : (wide ? 4.35 : 2.45) + (narrow ? .5 : 0)
-    const sx = Math.sin(angle), cz = Math.cos(angle)
-    // Lift the chase camera over the player when backing against a building.
-    const desired = distance
-    for (const o of city.blockers) {
-      if (o.w < 10 || Math.abs(car.x - o.x) > 30 || Math.abs(car.z - o.z) > 30) continue
-      for (let r = .5; r <= distance; r += .25) {
-        if (Math.abs(car.x - sx * r - o.x) < o.w + .8 && Math.abs(car.z + cz * r - o.z) < o.d + .8) {
-          distance = r - .5
-          break
-        }
-      }
-    }
-    const lift = (desired - distance) * .7
-    const pitch = view === 2 ? .068 : wide ? .285 : .155
-    const focus = Math.max(0, y / Math.tan(pitch) - desired)
-    camera.position.set(car.x - sx * distance, y + lift + shake * (Math.random() - .5), car.z + cz * distance)
-    camera.rotation.set(lift ? -Math.atan2(y + lift, distance + focus * distance / desired) : -pitch, -angle, -car.roll * .23, 'YXZ')
-    camera.fov = (narrow ? 65 : 54) + speed * 10
-    if (narrow) camera.setViewOffset(innerWidth, innerHeight, 0, innerHeight * .085, innerWidth, innerHeight)
-    camera.updateProjectionMatrix()
+    if (!drag && !reduced.matches) display.heading += .19 * dt
+    vehicle.visible = true
+    vehicle.position.copy(display)
+    vehicle.rotation.set(0, -display.heading, 0)
+    models[selected].animate(0, 0, false, false)
+    const distance = narrow ? 7.4 / camera.aspect : Math.max(6.25, 12.8 / camera.aspect)
+    camera.position.set(2.35, .72 + distance * .175, 46 + distance)
+    camera.lookAt(2.35, .72, 46)
+    camera.fov = 41
+    camera.setViewOffset(innerWidth, innerHeight, narrow ? 0 : -.18 * innerWidth, narrow ? .20 * innerHeight : 0, innerWidth, innerHeight)
+    effects(display, dt, 0, 0)
   }
   let last = performance.now()
   function render(now) {
     const dt = Math.min(.2, Math.max(0, (now - last) / 1000))
     last = now
     requestAnimationFrame(render)
-    if (!dirty && mode !== 'drive') return
+    if (!dirty && (mode === 'paused' || (mode === 'garage' && reduced.matches))) return
     dirty = false
     // Keep the HTML instruments sharp while scaling only the 3D buffer on
     // devices that can't keep up with a full-resolution moving scene.
@@ -252,9 +298,14 @@ function start() {
       resolution = 1
       resize()
     }
-    if (mode === 'drive') simulate(dt)
-    frameCamera(dt)
-    city.update(camera, elapsed)
+    if (mode === 'garage') showroom(dt)
+    else {
+      if (camera.view?.enabled) camera.clearViewOffset()
+      if (mode === 'drive') simulate(dt)
+    }
+    const displayCar = mode === 'garage' ? display : car
+    lights(displayCar)
+    city.update(camera, elapsed, displayCar, mode === 'garage' ? [] : traffic.cars)
     renderer.render(scene, camera)
     $('loading').hidden = true
   }

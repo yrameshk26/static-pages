@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { roadHeight } from './terrain.js';
 
 const block = 104, edge = 3 * block, halfCycle = 16;
 const phase = (time, ns) => (time + (ns ? 0 : halfCycle)) % (2 * halfCycle);
@@ -11,7 +12,7 @@ export function signal(elapsed, northSouth) {
 }
 
 // Merge paint separately so every instance can have its own colour without tinting trim.
-function vehicle(type, batch) {
+function vehicle(type, batch, glow) {
   const van = type === 'van', hatch = type === 'hatch', taxi = type === 'taxi';
   const l = van ? 2.58 : hatch ? 1.98 : 2.25, w = van ? 1.01 : .94;
   const belt = van ? 1.04 : .91, roof = van ? 2.12 : hatch ? 1.57 : 1.46;
@@ -67,7 +68,33 @@ function vehicle(type, batch) {
         0xb3bfcb, side*(w + .05), .35, z);
     }
   }
-  return { body: batch(mergeGeometries(paint)), trim: batch(mergeGeometries(trim)) };
+  // Facing quads keep the red glow behind each vehicle and the white
+  // cones facing oncoming drivers, including in the pavement reflection.
+  const lamps = [];
+  for (const side of [-1, 1]) for (const end of [-1, 1]) {
+    const quad = new T.PlaneGeometry(2.8, 1.55);
+    if (end < 0) quad.rotateY(Math.PI);
+    quad.translate(side * .64, .64, end * (l + .032));
+    const rgb = end < 0 ? [.85, .94, 1] : [1, .027, .02];
+    quad.setAttribute('color', new T.Float32BufferAttribute([...rgb, ...rgb, ...rgb, ...rgb], 3));
+    lamps.push(quad);
+  }
+  return { body: batch(mergeGeometries(paint)), trim: batch(mergeGeometries(trim)), lamps: batch(mergeGeometries(lamps), glow) };
+}
+
+function lampGlow() {
+  const pixels = new Uint8Array(64 * 32 * 4);
+  for (let i = 0; i < 64 * 32; i++) {
+    const x = (i % 64 - 31.5) / 32, y = ((i >> 6) - 15.5) / 16;
+    const core = Math.abs(x) < .17 && Math.abs(y) < .1;
+    const falloff = Math.max(0, 1 - Math.hypot(x, y));
+    pixels.set([255, 255, 255, core ? 255 : 124 * falloff ** 3], i * 4);
+  }
+  const map = new T.DataTexture(pixels, 64, 32);
+  map.magFilter = map.minFilter = T.LinearFilter;
+  map.needsUpdate = true;
+  return new T.MeshBasicMaterial({ map, vertexColors: true, blending: T.AdditiveBlending,
+    transparent: true, depthWrite: false });
 }
 
 function contactShadow() {
@@ -90,6 +117,7 @@ function place(c) {
   const across = c.road + c.offset * (c.ns ? -c.dir : c.dir) * Math.cos(turn);
   c.x = c.ns ? across : along;
   c.z = c.ns ? along : across;
+  c.y = roadHeight(c.x, c.z);
   c.heading = (c.ns ? (c.dir === -1 ? 0 : Math.PI) : c.dir * Math.PI/2) - turn;
   c.vx = c.speed * Math.sin(c.heading);
   c.vz = -c.speed * Math.cos(c.heading);
@@ -142,7 +170,8 @@ export function createTraffic(scene) {
     scene.add(mesh);
     return mesh;
   }
-  const models = ['sedan', 'hatch', 'taxi', 'van'].map(type => vehicle(type, batch));
+  const glow = lampGlow();
+  const models = ['sedan', 'hatch', 'taxi', 'van'].map(type => vehicle(type, batch, glow));
   const shadows = batch(new T.PlaneGeometry(3.25, 5.95).rotateX(-Math.PI/2).translate(0, .045, 0), contactShadow());
   const palette = [0xe83734, 0x2d79db, 0xf3f2ea, 0x18344c, 0x1dbbaa, 0x909ead, 0x933a58, 0x393c48];
   let seed = 473;
@@ -180,7 +209,7 @@ export function createTraffic(scene) {
     }
   }
 
-  const matrix = new T.Matrix4();
+  const matrix = new T.Matrix4(), rotation = new T.Euler(0, 0, 0, 'YXZ');
   function step(dt, elapsed, player) {
     for (const car of cars) advance(car, cars[car.next], dt, elapsed, player);
   }
@@ -188,11 +217,16 @@ export function createTraffic(scene) {
     for (const mesh of batches) mesh.count = 0;
     for (const car of cars) {
       if ((car.x - player.x) ** 2 + (car.z - player.z) ** 2 > 190 ** 2) continue;
-      const { body, trim } = models[car.model];
-      matrix.makeRotationY(-car.heading).setPosition(car.x, 0, car.z);
+      const { body, trim, lamps } = models[car.model];
+      const dx = Math.sin(car.heading), dz = -Math.cos(car.heading);
+      const height = (u, v) => roadHeight(car.x + u * dx - v * dz, car.z + u * dz + v * dx);
+      rotation.set(Math.atan2(height(1.4, 0) - height(-1.4, 0), 2.8), -car.heading,
+        Math.atan2(height(0, .8) - height(0, -.8), 1.6));
+      matrix.makeRotationFromEuler(rotation).setPosition(car.x, car.y, car.z);
       body.setColorAt(body.count, car.color);
       body.setMatrixAt(body.count++, matrix);
       trim.setMatrixAt(trim.count++, matrix);
+      lamps.setMatrixAt(lamps.count++, matrix);
       shadows.setMatrixAt(shadows.count++, matrix);
     }
     for (const mesh of batches) {

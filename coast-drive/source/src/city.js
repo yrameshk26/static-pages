@@ -1,5 +1,7 @@
 import * as T from 'three'
-import { facade, random, sky, streetMap, texture } from './textures.js'
+import { facade, random, sky, texture } from './textures.js'
+import { wetStreet, shower } from './rain.js'
+import { halos, signage, metro } from './neon.js'
 import { signal } from './traffic.js'
 
 export const streets = ['Bayfront', 'Coral Way', 'Palm Avenue', 'Ocean Drive', 'Grand Avenue', 'Bayside', 'Sunset Drive']
@@ -53,8 +55,6 @@ function batch(scene) {
         geometry.setIndex(b.indices)
         const mesh = new T.Mesh(geometry, mat)
         mesh.userData.detail = key > 0
-        mesh.castShadow = !mat.isMeshBasicMaterial
-        mesh.receiveShadow = true
         scene.add(mesh)
       }
     },
@@ -79,18 +79,17 @@ function frond() {
   return geo
 }
 
-function sign(label, bg, vertical = false) {
-  const map = texture(vertical ? 128 : 512, vertical ? 512 : 96, (c, w, h) => {
-    c.fillStyle = bg
+function sign(label) {
+  const map = texture(512, 96, (c, w, h) => {
+    c.fillStyle = '#08535e'
     c.fillRect(0, 0, w, h)
     c.strokeStyle = c.fillStyle = '#fff9e9'
     c.lineWidth = 3
     c.strokeRect(6, 6, w - 12, h - 12)
     c.textAlign = 'center'
     c.textBaseline = 'middle'
-    c.font = `bold ${vertical ? 88 : 51}px sans-serif`
-    if (vertical) [...label].forEach((s, i) => c.fillText(s, 64, 59 + 100 * i))
-    else c.fillText(label, w / 2, h / 2 + 2, w - 42)
+    c.font = 'bold 51px sans-serif'
+    c.fillText(label, w / 2, h / 2 + 2, w - 42)
   })
   return new T.MeshBasicMaterial({ map, vertexColors: true })
 }
@@ -99,42 +98,36 @@ export function buildCity(scene, renderer) {
   const dome = sky(scene, renderer)
   dome.renderOrder = 500
   const rand = random(117)
-  scene.fog = new T.FogExp2(0xf1efea, .0041)
-  const sun = new T.DirectionalLight(0xffe3bd, 2.26)
-  sun.castShadow = true
-  // Only buildings and vegetation cast into this atlas. Cache it while the
-  // player is nearby; moving vehicles have separate contact shadows.
-  sun.shadow.autoUpdate = false
-  sun.shadow.needsUpdate = true
-  sun.shadow.mapSize.set(2048, 2048)
-  Object.assign(sun.shadow.camera, { left: -62, right: 62, bottom: -62, top: 62, near: 5, far: 330 })
-  sun.shadow.normalBias = .035
-  sun.shadow.bias = -.00016
-  scene.add(sun, sun.target, new T.HemisphereLight(0xe3f3ff, 0xf3d9db, 1.82))
-
-  const road = streetMap()
-  road.repeat.set(7, 7)
-  const ground = new T.Mesh(new T.PlaneGeometry(728, 728), new T.MeshLambertMaterial({ map: road }))
-  ground.rotation.x = -Math.PI / 2
-  ground.renderOrder = 400
-  ground.receiveShadow = true
+  scene.fog = new T.FogExp2(0x584671, .0052)
+  renderer.shadowMap.enabled = false
+  const sun = new T.DirectionalLight(0xffc4ba, .84)
+  sun.position.set(-75, 98, -68)
+  scene.add(sun, new T.HemisphereLight(0xb5c8ff, 0xba7f9e, 1.55))
+  // Broad reflections change on the paint as the player passes storefronts.
+  const rim = new T.PointLight(0x24bfff, 48, 12)
+  const fill = new T.PointLight(0xff356e, 36, 11)
+  scene.add(rim, fill)
+  const wet = wetStreet(scene, renderer)
+  const rain = shower(scene)
+  const glow = halos(scene)
   const backdrop = new T.Group()
   backdrop.renderOrder = 400
-  backdrop.add(ground, dome)
+  backdrop.add(wet.ground, dome)
   scene.add(backdrop)
   const solid = new T.MeshLambertMaterial({ vertexColors: true })
+  const neon = new T.MeshBasicMaterial({ vertexColors: true })
   const leaf = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
-  const glass = Array.from({ length: 7 }, (_, i) => new T.MeshLambertMaterial({ map: facade(i), vertexColors: true }))
+  const glass = Array.from({ length: 7 }, (_, i) => new T.MeshBasicMaterial({ map: facade(i), vertexColors: true }))
   const lights = Array.from({ length: 2 }, () => Array.from({ length: 3 }, () => new T.MeshBasicMaterial({ vertexColors: true })))
-  const signs = [sign('HOTEL', '#ea513c', true), sign('PLAZA', '#206174', true), sign('OCEAN', '#0a9ca3', true)]
-  const shops = [sign('C A F É', '#197269'), sign('R I V I E R A', '#242e44'), sign('M A R K E T', '#c14f29'), sign('SURF  CLUB', '#268598')]
-  const roadSigns = [sign('↑  Downtown', '#127361'), sign('↑  Marina', '#127361')]
+  const signs = signage()
+  const roadSigns = [sign('↑  Downtown'), sign('↑  Marina')]
+  const trains = metro(scene, batch, solid, neon)
   const blockers = [], districts = []
   const palmLeaf = frond()
-  const trimmed = ['#376040', '#507a36', '#659331', '#488044']
+  const trimmed = ['#1b526b', '#1d7168', '#448692', '#224e50']
   const white = 0xffffff
-  const steel = '#34404a'
-  const concrete = '#e5d9c8'
+  const steel = '#444b67'
+  const concrete = '#54556b'
 
   for (let ix = -3; ix <= 3; ix++) for (let iz = -3; iz <= 3; iz++) {
     const x = ix * 104, z = iz * 104
@@ -147,6 +140,9 @@ export function buildCity(scene, renderer) {
     }
     function palm(px, pz, height) {
       shape(cone, solid, '#795443', px, height / 2, pz, .37, height, .37)
+      const tint = px > 0 ? '#ff5799' : '#22e8f2'
+      for (let j = 0; j < 4; j++) shape(cone, neon, tint, px, .5 + j * .18, pz, .56, .065, .56)
+      glow.add(px, 1.1, pz + .35, tint, 3, .55)
       shape(cone, solid, '#9d8753', px, height - .6, pz, .55, 1.3, .55)
       for (let i = 0; i < 11; i++) {
         const length = 2.5 + rand() * 1.65
@@ -168,7 +164,7 @@ export function buildCity(scene, renderer) {
       part(6.4, 5.86, -11, 9, .15, .15, steel)
       for (const lane of [2.35, 6.85]) {
         part(lane, 5.42, -11, .54, 1.31, .36, '#242d34')
-        for (let k = 0; k < 3; k++) part(lane, 5.83 - k * .41, -10.8, .29, .29, .05, white, lights[side % 2][k])
+        for (let k = 0; k < 3; k++) part(lane, 5.83 - k * .41, -10.8, .32, .32, .05, white, lights[side % 2][k])
       }
       if ((ix + iz) % 2 === 0) part(4.6, 5.52, -11, 3.35, .76, .11, white, roadSigns[side % 2])
     }
@@ -179,8 +175,12 @@ export function buildCity(scene, renderer) {
     const cx = x + 52, cz = z + 52
     box(solid, concrete, cx, .04, cz, 84.6, .18, 84.6)
     for (let i = 0; i < 20; i++) {
-      box(solid, '#aa9d8f', x + 12 + i * 4.2, .134, cz, .035, .004, 84)
-      box(solid, '#aa9d8f', cx, .134, z + 12 + i * 4.2, 84, .004, .035)
+      box(solid, '#242536', x + 12 + i * 4.2, .134, cz, .035, .004, 84)
+      box(solid, '#242536', cx, .134, z + 12 + i * 4.2, 84, .004, .035)
+    }
+    for (const s of [-1, 1]) {
+      box(neon, '#47bcca', cx + s * 42.3, .105, cz, .054, .056, 80)
+      box(neon, '#47bcca', cx, .105, cz + s * 42.3, 80, .056, .054)
     }
     const park = (ix * 5 + iz + 4) % 9 === 0
     if (park) {
@@ -199,13 +199,21 @@ export function buildCity(scene, renderer) {
         const floors = start ? (ix === -1 ? 3 : 5) : waterfront ? (dz === 1 ? 2 : 6) : 2 + Math.floor(rand() ** 1.6 * 19)
         const h = floors * 3.5
         const style = start ? ix === -1 ? 5 : 3 : waterfront ? 4 : Math.floor(rand() * (h > 40 ? 3 : 7))
-        const trim = pick(rand, [concrete, '#fcf7eb', '#e1e7e9', '#b5c0c2'])
+        const trim = pick(rand, [concrete, '#303248', '#33334d', '#454d6a'])
+        const brand = start && dz < 0 ? signs[ix === -1 ? 0 : 1] : pick(rand, signs)
         block(px, pz, 35.6, 35.6)
-        box(glass[0], '#92a5ab', px, 2.1, pz, 35, 4.2, 35, 0, true)
+        box(glass[0], '#fff1e4', px, 2.1, pz, 35, 4.2, 35, 0, true)
         box(solid, trim, px, 4.1, pz, 36.5, .46, 36.5)
+        box(neon, brand.tint, px, 4.18, pz, 36.58, .085, 36.58)
         box(glass[style], white, px, 4.2 + h / 2, pz, 35.6, h, 35.6, 0, true)
         box(solid, trim, px, 4.3 + h, pz, 36, .6, 36)
-        box(solid, '#a8a4a2', px, 5.7 + h, pz, 12, 3, 8)
+        box(solid, '#383b4c', px, 5.7 + h, pz, 12, 3, 8)
+        box(neon, brand.tint, px, 4.66 + h, pz, 36.1, .13, 36.1)
+        if (h > 24 || start) {
+          box(solid, steel, px, h + 11, pz, .35, 14, .35)
+          box(neon, '#ff245b', px, h + 18, pz, .54, .7, .54)
+          glow.add(px, h + 18.5, pz, '#ff2050', 4, .95)
+        }
         if (style >= 3) {
           for (let f = 1; f < floors; f++) box(solid, trim, px, 4.2 + 3.5 * f, pz, 36.4, .27, 36.4)
         } else {
@@ -218,26 +226,52 @@ export function buildCity(scene, renderer) {
           box(solid, trim, px + i, 2, pz + dz * 17.6, .42, 4, .62)
           box(solid, trim, px + dx * 17.6, 2, pz + i, .62, 4, .42)
         }
-        box(pick(rand, shops), white, px + dx * 18.23, 3.58, pz, .25, 1.02, 9)
-        box(pick(rand, shops), white, px, 3.58, pz + dz * 18.23, 9, 1.02, .25)
-        if (start || rand() < .38) box(start ? signs[ix + 1] : pick(rand, signs), white, px + dx * 18.6, 8, pz + dz * 15, 1.84, 6.4, .53)
+        // Street-level doors and illuminated awnings.
+        for (const off of [-13, 0, 13]) {
+          box(solid, steel, px + dx * 17.64, 1.46, pz + off, .31, 2.9, 2.64)
+          box(solid, steel, px + off, 1.46, pz + dz * 17.64, 2.64, 2.9, .31)
+          for (const j of [-.58, .58]) {
+            box(glass[4], '#f5c1bb', px + dx * 17.81, 1.43, pz + off + j, .06, 2.35, 1)
+            box(glass[4], '#f5c1bb', px + off + j, 1.43, pz + dz * 17.81, 1, 2.35, .06)
+          }
+          box(neon, brand.tint, px + dx * 17.92, 2.66, pz + off, .61, .08, 2.6)
+          box(neon, brand.tint, px + off, 2.66, pz + dz * 17.92, 2.6, .08, .61)
+        }
+        for (const off of [-9, 9]) {
+          const ad = off < 0 ? brand : pick(rand, signs)
+          box(ad.marquee, white, px + dx * 18.23, 3.33, pz + off, .25, 1.28, 10)
+          box(ad.marquee, white, px + off, 3.33, pz + dz * 18.23, 10, 1.28, .25)
+          glow.add(px + dx * 19, 3.46, pz + off, ad.tint, 10, .28)
+          glow.add(px + off, 3.46, pz + dz * 19, ad.tint, 10, .28)
+        }
+        const height = Math.min(7.9, h - .6)
+        const blade = start ? brand : pick(rand, signs)
+        box(blade.blade, white, px + dx * 19.5, 4.5 + height / 2, pz + dz * 14, 2.42, height, .33)
+        glow.add(px + dx * 19.5, 7, pz + dz * 14 + .38, blade.tint, 10, .55)
+        const billboard = pick(rand, signs)
+        const adHeight = start ? 4.6 : height
+        box(billboard.poster, white, px + dx * 18.4, 5 + adHeight / 2, pz + (start ? -5 : 0), .4, adHeight, adHeight * 1.4)
+        if (h > 10) box(brand.poster, white, px + dx * 8, 10.1, pz + dz * 18.42, 12.4, 9.1, .42)
       }
     }
     for (const side of [-1, 1]) {
       for (const i of [-32, -16, 0, 16, 32]) {
         const edge = side * 40.5
         if (i === 0 || Math.abs(i) === 32) {
-          palm(cx + edge, cz + i, 6.5 + rand() * 4)
-          palm(cx + i, cz + edge, 6.5 + rand() * 4)
+          palm(cx + edge, cz + i, 5.8 + rand() * 3)
+          palm(cx + i, cz + edge, 5.8 + rand() * 3)
         } else {
           for (const [px, pz, ax, az] of [[cx + edge, cz + i, side, 0], [cx + i, cz + edge, 0, side]]) {
             block(px, pz, .3, .3)
             box(solid, steel, px, 3.5, pz, .13, 7, .13)
             box(solid, steel, px + ax * 1.25, 7, pz + az * 1.25, ax ? 2.7 : .11, .11, az ? 2.7 : .11)
             box(solid, '#414952', px + ax * 2.6, 6.93, pz + az * 2.6, ax ? 1.1 : .4, .2, az ? 1.1 : .4)
+            box(neon, '#ffebcd', px + ax * 2.6, 6.81, pz + az * 2.6, ax ? 1 : .37, .12, az ? 1 : .37)
+            glow.add(px + ax * 2.6, 6.66, pz + az * 2.6, '#ffdfbc', 7, .8)
+            box(neon, '#52cceb', px - ax * .08, 3.9, pz - az * .08, .1, 4.1, .1)
           }
         }
-        box(solid, '#bcafa2', cx + side * 38.6, .38, cz + i, 1.5, .56, 6)
+        box(solid, steel, cx + side * 38.6, .38, cz + i, 1.5, .56, 6)
         block(cx + side * 38.6, cz + i, 1.5, 6)
         for (const offset of [-2, 0, 2]) shape(bush, solid, pick(rand, trimmed), cx + side * 38.6, .92, cz + i + offset, 1.8, 1.5, 2.8)
       }
@@ -247,24 +281,46 @@ export function buildCity(scene, renderer) {
 
   // Waterfront promenade, rail, and skyline on the opposite shore.
   const horizon = batch(backdrop)
-  horizon.box(solid, '#409ab3', 0, -1, 0, 1200, 1, 1200)
+  const towers = new T.MeshBasicMaterial({ map: facade(1), color: 0xa58ac9, fog: false })
+  const haze = new T.MeshBasicMaterial({ color: 0x594772, fog: false })
+  // Keep the water outside the street grid so that it doesn't occlude the
+  // reflection camera below the pavement.
   for (const s of [-1, 1]) {
     for (const y of [.24, .77]) {
       horizon.box(solid, concrete, 322 * s, y, 0, .58, .48, 645)
       horizon.box(solid, concrete, 0, y, 322 * s, 645, .48, .58)
     }
-    horizon.box(solid, '#409ab3', 344 * s, 0, 0, 44, .05, 728)
-    horizon.box(solid, '#409ab3', 0, 0, 344 * s, 728, .05, 44)
+    horizon.box(solid, '#1c324f', 461 * s, 0, 0, 278, .05, 1200)
+    horizon.box(solid, '#1c324f', 0, 0, 461 * s, 644, .05, 278)
+    for (let j = -420; j <= 420; j += 20) {
+      const h = 34 + 32 * Math.abs(Math.cos(j * 1.7))
+      horizon.box(haze, white, j, h / 2, 515 * s, 21, h, 18)
+      horizon.box(haze, white, 515 * s, h / 2, j, 18, h, 21)
+    }
     for (let i = -430; i <= 430; i += 32) {
-      const h = 18 + rand() * 94
-      horizon.box(glass[1], white, i, h / 2, s * (448 + rand() * 50), 30, h, 30, 0, true)
-      horizon.box(glass[0], white, s * (450 + rand() * 50), h / 2, i, 30, h, 30, 0, true)
+      const h = 18 + rand() * 82
+      const coast = s * (440 + rand() * 45)
+      const w = 16 + rand() * 16
+      horizon.box(towers, white, i, h / 2, coast, w, h, w, 0, true)
+      horizon.box(towers, white, i, h, coast, w * .55, 9, w * .55, 0, true)
+      horizon.box(haze, white, i, h + 6, coast, .62, 12, .62)
+      horizon.box(neon, '#ff5182', i, h + 12, coast, .96, 1.4, .96)
+      horizon.box(towers, white, coast, h / 2, i, w, h, w, 0, true)
     }
   }
   horizon.finish()
-  sun.position.set(-98, 119, 70)
-  return { blockers, update(camera, time) {
+  glow.finish()
+  return { blockers, update(camera, time, car) {
     dome.position.copy(camera.position)
+    dome.material.uniforms.time.value = time
+    const along = Math.abs(Math.cos(car.heading)) > .7 ? car.z : car.x
+    const phase = (along + 52) * Math.PI / 18
+    rim.position.set(car.x + 4, 3.8, car.z + Math.sin(phase) * 4.5)
+    fill.position.set(car.x - 4, 3, car.z + Math.cos(phase) * 4.5)
+    rim.intensity = 28 + 14 * Math.cos(phase)
+    fill.intensity = 22 + 12 * Math.sin(phase)
+    trains(time)
+    rain(time, car)
     const { x, z } = camera.position
     for (const district of districts) {
       const r2 = (x - district.x) ** 2 + (z - district.z) ** 2
@@ -274,14 +330,10 @@ export function buildCity(scene, renderer) {
         if (mesh.userData.detail) mesh.visible = r2 < 167 ** 2
       }
     }
-    if (Math.hypot(x - sun.target.position.x, z - sun.target.position.z) > 16) {
-      sun.target.position.set(x, 0, z)
-      sun.position.set(x - 98, 119, z + 70)
-      sun.shadow.needsUpdate = true
-    }
     lights.forEach((group, i) => {
       const state = signal(time, i === 0)
       group.forEach((m, k) => m.color.set(['red', 'yellow', 'green'][k] === state ? ['#ff3217', '#ffb411', '#17ff93'][k] : '#101718'))
     })
+    wet.update(camera, time, car)
   } }
 }
