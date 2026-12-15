@@ -175,6 +175,43 @@
         font-size: 9px;
       }
     }
+
+    #telemetry {
+      display: none;
+      position: absolute;
+      top: calc(4vmin + 55px);
+      left: 4vmin;
+      padding: 10px 14px;
+      background: #081824be;
+      border-radius: 14px;
+      font-size: 12px;
+    }
+    .moving #telemetry {
+      display: block;
+    }
+    #map {
+      position: static;
+      display: block;
+      width: clamp(78px, 18vmin, 142px);
+      height: auto;
+      margin: auto;
+    }
+    #time {
+      font-variant-numeric: tabular-nums;
+      font-size: 16px;
+    }
+    @media (max-height: 520px) {
+      #telemetry {
+        padding: 6px;
+        font-size: 10px;
+      }
+      #time {
+        font-size: 12px;
+      }
+      #map {
+        width: 66px;
+      }
+    }
   </style>
   <canvas></canvas>
   <main>
@@ -185,9 +222,17 @@
         ><button id="mode" hidden>Garage</button>
       </nav>
     </header>
+    <aside id="telemetry">
+      <canvas id="map" width="260" height="260"></canvas>
+      <div id="lap"></div>
+      <div id="time"></div>
+    </aside>
     <footer>
       <div id="garage">
-        <small>Glacier Valley &nbsp; / &nbsp; Test circuit</small>
+        <small
+          >Glacier Valley &nbsp; / &nbsp; 2.18 km &nbsp; / &nbsp; Alpine
+          loop</small
+        >
         <h1>Veloce R</h1>
         <small>630 HP &nbsp; · &nbsp; AWD &nbsp; · &nbsp; 6 speed</small>
       </div>

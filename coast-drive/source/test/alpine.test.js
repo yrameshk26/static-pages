@@ -1,20 +1,25 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Car } from '../src/physics.js'
-import { edge, radius, half } from '../src/alpine/world.js'
+import { edge, length, route, nearest, Laps } from '../src/alpine/route.js'
 import { veloce } from '../src/alpine/veloce.js'
 
-test('circuit edges retain tangential velocity and rebound at both bends', () => {
-  for (const sign of [1, -1]) {
-    const car = new Car()
-    car.z = sign * (half + radius + sign * 7)
-    car.vz = 8
-    car.vx = 12
-    edge(car)
-    assert.equal(car.z, sign * (half + radius + sign * 6.5))
-    assert.equal(car.vx, 12)
-    assert.ok(car.vz < 0)
-  }
+test('rail response and rendered height match both shoulders throughout the route', () => {
+  for (let l = 0; l < length; l += 0.75)
+    for (const side of [-1, 1]) {
+      const [x, y, z] = route(l, side * 7)
+      const p = nearest(x, z)
+      assert.ok(Math.abs(y - p.y) < 0.04)
+      const car = { x, z, vx: side * 8 * p.nx, vz: side * 8 * p.nz, yawRate: 0 }
+      edge(car)
+      assert.ok(Math.abs(nearest(car.x, car.z).w) < 6.48)
+      assert.ok((car.vx * p.nx + car.vz * p.nz) * side < 0)
+    }
+})
+test('reverse crossing and oscillating around the line do not award laps', () => {
+  const laps = new Laps()
+  for (const l of [length - 2, 2, length - 1, 0, 1]) laps.tick(l, 1)
+  assert.equal(laps.count, 0)
 })
 test('wheel hubs match the physics contact patch and steer on front axle', () => {
   const car = new Car(),

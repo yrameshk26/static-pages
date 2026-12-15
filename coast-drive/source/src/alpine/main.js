@@ -1,9 +1,12 @@
 import * as T from 'three'
 import { Car } from '../physics.js'
 import { engine } from '../audio.js'
-import { valley, radius, edge } from './world.js'
+import { valley } from './world.js'
 import { veloce } from './veloce.js'
 
+import { route, roadHeight, nearest, edge, length, Laps } from './route.js'
+let laps,
+  debt = 0
 const $ = (s) => document.querySelector(s)
 const canvas = $('canvas'),
   renderer = new T.WebGLRenderer({ canvas, antialias: true })
@@ -28,9 +31,13 @@ let car,
 const keys = new Set()
 function reset() {
   car = new Car()
-  car.x = radius + 2
-  car.z = 65
-  follow = 0
+  const [x, y, z] = route(0, 2.5)
+  Object.assign(car, { x, y, z })
+  const p = nearest(x, z)
+  follow = car.heading = Math.atan2(p.nz, p.nx)
+  laps = new Laps()
+  debt = 0
+
   keys.clear()
 }
 reset()
@@ -99,6 +106,60 @@ window.onblur = () => {
   if (drive) enter(false)
 }
 const down = (a, b) => Number(keys.has(a) || keys.has(b))
+const clock = (t) => {
+  const ticks = Math.round(t * 100)
+  return (
+    Math.floor(ticks / 6000) +
+    ':' +
+    ((ticks % 6000) / 100).toFixed(2).padStart(5, '0')
+  )
+}
+const map = $('#map'),
+  ctx = map.getContext('2d')
+const loop = new Path2D()
+for (let i = 0; i <= 500; i++) {
+  const [x, , z] = route((length * i) / 500)
+  loop.lineTo(130 + x * 0.32, 130 + z * 0.32)
+}
+function hud() {
+  ctx.clearRect(0, 0, 260, 260)
+  ctx.strokeStyle = '#e9f4ff'
+  ctx.lineWidth = 6
+  ctx.stroke(loop)
+  ctx.fillStyle = '#ff602d'
+  ctx.fillRect(200, 135, 12, 24)
+  ctx.save()
+  ctx.translate(130 + car.x * 0.32, 130 + car.z * 0.32)
+  ctx.rotate(car.heading)
+  ctx.fillStyle = '#ff602d'
+  ctx.strokeStyle = 'white'
+  ctx.lineWidth = 3
+  ctx.beginPath()
+  ctx.moveTo(0, -16)
+  ctx.lineTo(11, 11)
+  ctx.lineTo(0, 6)
+  ctx.lineTo(-11, 11)
+  ctx.closePath()
+  ctx.fill()
+  ctx.stroke()
+  ctx.restore()
+  const t = laps.last / length
+  const name =
+    t < 0.12
+      ? 'Village'
+      : t < 0.22
+        ? 'Inlet bridge'
+        : t < 0.46
+          ? 'Pine ascent'
+          : t < 0.66
+            ? 'Glacier overlook'
+            : t < 0.94
+              ? 'Lake descent'
+              : 'Village'
+  $('#lap').textContent = name + ' · Lap ' + (laps.count + 1)
+  $('#time').textContent =
+    clock(laps.elapsed) + (laps.best ? '  PB ' + clock(laps.best) : '')
+}
 let dirty = true
 for (const event of [
   'click',
@@ -112,8 +173,7 @@ for (const event of [
     dirty = true
   })
 }
-let last = performance.now(),
-  debt = 0
+let last = performance.now()
 const target = new T.Vector3()
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000)
@@ -133,10 +193,11 @@ function frame(now) {
   if (drive) {
     debt += dt
     while (debt >= 1 / 120) {
-      car.step(1 / 120, input)
-      edge(car)
+      car.step(1 / 120, input, roadHeight)
+      laps.tick(edge(car).l, 1 / 120)
       debt -= 1 / 120
     }
+    hud()
     $('#speed').textContent =
       Math.round(Math.abs(car.speed) * 3.6) +
       ' km/h   ' +
@@ -145,27 +206,35 @@ function frame(now) {
   audio?.update(drive, car, input, 0, [], dt)
   light(car)
   model.update(car, input.brake)
-  target.set(car.x, drive ? 0.68 : 0.53, car.z)
+  target.set(car.x, car.y + (drive ? 0.68 : 0.53), car.z)
   if (drive) {
     follow = T.MathUtils.damp(follow, car.heading, 8, dt)
     const a = view === 2 ? car.heading : follow,
       d = [6.8, 10, -1.04][view]
     camera.position.set(
       car.x - d * Math.sin(a),
-      [2.33, 4, 1.13][view],
+      car.y + [2.33, 4, 1.13][view],
       car.z + d * Math.cos(a),
     )
     target.x += Math.sin(a) * 5
     target.z -= Math.cos(a) * 5
+    target.y += roadHeight(target.x, target.z) - roadHeight(car.x, car.z)
+    camera.position.y +=
+      roadHeight(camera.position.x, camera.position.z) -
+      roadHeight(car.x, car.z)
   } else {
     const a = angle - car.heading,
       d = zoom * Math.max(7.5, 8.4 / camera.aspect)
     camera.position.set(
       car.x + Math.sin(a) * d * Math.cos(height),
-      0.63 + d * Math.sin(height),
+      car.y + 0.63 + d * Math.sin(height),
       car.z + Math.cos(a) * d * Math.cos(height),
     )
   }
+  camera.position.y = Math.max(
+    camera.position.y,
+    roadHeight(camera.position.x, camera.position.z) + 0.48,
+  )
   camera.lookAt(target)
   renderer.render(scene, camera)
   requestAnimationFrame(frame)

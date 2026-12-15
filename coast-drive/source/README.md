@@ -74,6 +74,10 @@ open `/alpine.html` on the Vite dev server.
 Drag to orbit the parked car, scroll to zoom and pick a paint colour. Drive
 with WASD, arrows or the on-screen pedals. C switches view, Space operates
 the handbrake, G or Escape pauses in the garage and R resets the car.
-This is a flat closed test track with a simple rail response. There is no
-traffic, damage or timing in this mode. The reflection probe is captured
+The 2.18 km Glacier Valley loop starts in the village, crosses the inlet
+and climbs 36 m before descending to the lake. The minimap shows your
+location and heading. The timer uses simulation time and pauses in the
+garage. Best laps last until reset. Complete the loop in the forward
+direction to record a lap. Rails provide a simple rebound. Traffic and
+damage are disabled in this mode. The reflection probe is captured
 once at startup. The landscape uses synthetic terrain.
