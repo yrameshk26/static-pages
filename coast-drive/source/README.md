@@ -64,3 +64,16 @@ Traffic follows lanes with synchronized lights and makes U-turns at the coast.
 Other vehicles act as moving obstacles; collisions transfer momentum to the
 player, not back to traffic. The 3D buffer scales down on slow devices during
 driving; the instruments stay at their original resolution.
+
+## Alpine development build
+
+Run `npx vite build --config vite.alpine.js` and copy `dist/alpine.html` to
+`../alpine.html`. The original city build stays separate. For local development
+open `/alpine.html` on the Vite dev server.
+
+Drag to orbit the parked car, scroll to zoom and pick a paint colour. Drive
+with WASD, arrows or the on-screen pedals. C switches view, Space operates
+the handbrake, G or Escape pauses in the garage and R resets the car.
+This is a flat closed test track with a simple rail response. There is no
+traffic, damage or timing in this mode. The reflection probe is captured
+once at startup. The landscape uses synthetic terrain.
