@@ -1,3 +1,5 @@
+import {villageTraffic,advanceVillage} from './alpine/traffic.js'
+import {roadHeight as alpineHeight} from './alpine/route.js'
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { roadHeight } from './terrain.js';
@@ -158,7 +160,7 @@ function advance(c, leader, dt, time, player) {
   place(c);
 }
 
-export function createTraffic(scene) {
+export function createTraffic(scene, alpine=false) {
   const cars = [], batches = [];
   const material = new T.MeshLambertMaterial({ vertexColors: true });
   function batch(geometry, mat = material) {
@@ -176,7 +178,13 @@ export function createTraffic(scene) {
   const palette = [0xe83734, 0x2d79db, 0xf3f2ea, 0x18344c, 0x1dbbaa, 0x909ead, 0x933a58, 0x393c48];
   let seed = 473;
   const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-  for (let road = -3; road <= 3; road++) for (const ns of [true, false]) {
+  if(alpine) {
+    for(const c of villageTraffic()){
+      c.model=[0,1,3,0,1,2,0][Math.floor(random()*7)]
+      c.color=new T.Color(c.model===2 ? 0xffb400 : palette[Math.floor(random()*palette.length)])
+      cars.push(c)
+    }
+  } else for (let road = -3; road <= 3; road++) for (const ns of [true, false]) {
     for (const offset of [2.35, 6.85]) {
       const row = [];
       const span = 2 * edge + Math.PI * offset;
@@ -211,6 +219,7 @@ export function createTraffic(scene) {
 
   const matrix = new T.Matrix4(), rotation = new T.Euler(0, 0, 0, 'YXZ');
   function step(dt, elapsed, player) {
+    if(alpine) return advanceVillage(cars,dt,player)
     for (const car of cars) advance(car, cars[car.next], dt, elapsed, player);
   }
   function draw(player) {
@@ -219,14 +228,14 @@ export function createTraffic(scene) {
       if ((car.x - player.x) ** 2 + (car.z - player.z) ** 2 > 190 ** 2) continue;
       const { body, trim, lamps } = models[car.model];
       const dx = Math.sin(car.heading), dz = -Math.cos(car.heading);
-      const height = (u, v) => roadHeight(car.x + u * dx - v * dz, car.z + u * dz + v * dx);
+      const height = (u, v) => (alpine?alpineHeight:roadHeight)(car.x + u * dx - v * dz, car.z + u * dz + v * dx);
       rotation.set(Math.atan2(height(1.4, 0) - height(-1.4, 0), 2.8), -car.heading,
         Math.atan2(height(0, .8) - height(0, -.8), 1.6));
       matrix.makeRotationFromEuler(rotation).setPosition(car.x, car.y, car.z);
       body.setColorAt(body.count, car.color);
       body.setMatrixAt(body.count++, matrix);
       trim.setMatrixAt(trim.count++, matrix);
-      lamps.setMatrixAt(lamps.count++, matrix);
+      if(!alpine) lamps.setMatrixAt(lamps.count++, matrix);
       shadows.setMatrixAt(shadows.count++, matrix);
     }
     for (const mesh of batches) {
@@ -234,5 +243,9 @@ export function createTraffic(scene) {
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     }
   }
-  return { step, draw, cars };
+  function reset(){
+    if(!alpine)return
+    villageTraffic().forEach((c,i)=>Object.assign(cars[i],c))
+  }
+  return { step, draw, cars, reset };
 }

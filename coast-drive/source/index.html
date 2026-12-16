@@ -4,18 +4,19 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#122330">
-  <title>Coast Drive: Free Roam</title>
+  <title>Coast Drive</title>
   <link rel="icon" href="data:,">
 </head>
 <body>
   <canvas id="game" aria-label="Coast Drive 3D city"></canvas>
   <canvas id="motion" aria-hidden="true"></canvas>
   <div id="shade"></div>
-  <header>
+  <header hidden>
     <div id="brand"><div class="wordmark"><i></i><i></i><i></i>COAST<span>DRIVE</span></div>
-      <div class="mode"><b></b>FREE ROAM</div>
+      <div class="mode"><b></b><span id="trackName"></span></div>
     </div>
     <nav aria-label="Driving options">
+      <button id="tracks" title="Tracks (T)"><i data-lucide="map-pin"></i>Tracks</button>
       <button id="garage" title="Garage (G)"><i data-lucide="car-front"></i><span>Garage</span><kbd>G</kbd></button>
       <button id="audio" title="Toggle sound (V)" aria-label="Toggle sound" aria-pressed="true"><i data-lucide="volume-2"></i></button>
       <button id="camera" title="Switch camera (C)" aria-label="Switch camera"><i data-lucide="camera"></i></button>
@@ -23,7 +24,7 @@
       <button id="pause" title="Pause and controls (Esc)" aria-label="Pause and controls"><i data-lucide="pause"></i></button>
     </nav>
   </header>
-  <main id="hud">
+  <main id="hud" hidden>
     <button id="repair" title="Repair car (H)" aria-label="Repair car" disabled>
       <svg viewBox="0 0 32 56" aria-hidden="true">
         <path d="M6 5Q16 1 26 5L29 15V48L26 53H6L3 48V15Z" fill="#0c1827" stroke="#c2cfdd" stroke-width="1.3"/>
@@ -40,7 +41,7 @@
     <div id="stunt" hidden><span></span><b></b></div>
     <section id="radar">
       <canvas width="440" height="440" id="map" aria-label="Street map"></canvas>
-      <div id="street"><i data-lucide="map-pin"></i><span>Ocean Drive</span></div>
+      <div id="street"><i data-lucide="map-pin"></i><span>Ocean Drive</span></div><div id="best"></div>
     </section>
     <div id="hints">
       <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Drive</span>
@@ -65,7 +66,7 @@
   <div id="notice" role="status"></div>
   <section id="menu" hidden>
     <div class="panel">
-      <p class="eyebrow">FREE ROAM</p><h1>Paused</h1>
+      <button id="pauseTracks">Change track</button><h1>Paused</h1>
       <div id="controls">
         <div>Accelerate <kbd>W / ↑</kbd></div><div>Brake · hold to reverse <kbd>S / ↓</kbd></div>
         <div>Steer <kbd>A D / ← →</kbd></div><div>Handbrake <kbd>Space</kbd></div>
@@ -83,10 +84,27 @@
       <p class="eyebrow">GARAGE &nbsp; / &nbsp; SELECT YOUR CAR</p>
       <h1 id="model"></h1><div id="stats"></div>
       <div id="cars"></div>
+      <div id="paints" hidden>
+        <button data-color="#e32d0d" aria-label="Vermilion" aria-pressed="true"></button>
+        <button data-color="#c2cad1" aria-label="Silver"></button>
+        <button data-color="#105d95" aria-label="Ocean"></button>
+        <button data-color="#242831" aria-label="Graphite"></button>
+      </div>
       <button class="primary" id="drive">Drive <i data-lucide="arrow-right"></i></button>
     </div>
   </section>
-  <div id="loading"><div class="wordmark"><i></i><i></i><i></i>COAST<span>DRIVE</span></div><p>Building the city…</p></div>
+  <section id="chooser" aria-label="Choose your track">
+    <div class="trackbox">
+      <div class="wordmark"><i></i><i></i><i></i>COAST<span>DRIVE</span></div>
+      <h1>Choose your track</h1>
+      <div class="destinations">
+        <button id="neon"><span class="tag">01 &nbsp; / &nbsp; FREE ROAM</span><strong>Neon City</strong><span>Rainy night · Downtown traffic</span><i data-lucide="arrow-right"></i></button>
+        <button id="village"><span class="tag">02 &nbsp; / &nbsp; TIMED LOOP</span><strong>Glacier Valley</strong><span>Alpine village · 2.18 km</span><i data-lucide="arrow-right"></i></button>
+      </div>
+      <button id="dismiss" hidden>Back to game</button>
+    </div>
+  </section>
+  <div id="loading" hidden><div class="wordmark"><i></i><i></i><i></i>COAST<span>DRIVE</span></div><p>Building the city…</p></div>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>

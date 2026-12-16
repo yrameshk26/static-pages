@@ -15,6 +15,42 @@ function circle(ctx, x, y, r, color) {
   ctx.fill()
 }
 
+import {route,length} from './alpine/route.js'
+const loop = new Path2D()
+for(let i=0;i<=540;i++){
+  const [x,,z]=route(length*i/540)
+  loop.lineTo(x*.49,z*.49)
+}
+function clock(t){
+  const ticks=Math.round(t*100)
+  return Math.floor(ticks/6000)+':'+(ticks%6000/100).toFixed(2).padStart(5,'0')
+}
+function valleyRadar(car,traffic,laps){
+  map.clearRect(0,0,440,440)
+  map.save()
+  map.translate(220,220)
+  circle(map,0,0,211,'#132b39df')
+  map.lineWidth=11
+  map.strokeStyle='#cbe7e9'
+  map.stroke(loop)
+  for(const t of traffic)circle(map,t.x*.49,t.z*.49,3,'#547484')
+  map.translate(car.x*.49,car.z*.49)
+  map.rotate(car.heading)
+  map.beginPath()
+  map.moveTo(0,-24)
+  map.lineTo(17,17)
+  map.lineTo(0,10)
+  map.lineTo(-17,17)
+  map.closePath()
+  map.fillStyle='#ff641a'
+  map.fill()
+  map.strokeStyle='white'
+  map.lineWidth=4
+  map.stroke()
+  map.restore()
+  $('street').lastElementChild.textContent='Lap '+(laps.count+1)+' · '+clock(laps.elapsed)
+  $('best').textContent=laps.best?'Best '+clock(laps.best):''
+}
 function radar(car, traffic) {
   map.clearRect(0, 0, 440, 440)
   map.save()
@@ -212,11 +248,12 @@ function speedLines(car, dt, impact, landing) {
   motion.restore()
 }
 
-export function drawHud(car, traffic, dt, impact, landing) {
+export function drawHud(car, traffic, dt, impact, landing, laps) {
   document.body.classList.toggle('moving', Math.abs(car.speed) > 2)
   condition(car.damage)
   telemetry(car, dt)
   speedLines(car, dt, impact, landing)
-  radar(car, traffic)
+  if(laps)valleyRadar(car,traffic,laps)
+  else radar(car, traffic)
   dial(car)
 }

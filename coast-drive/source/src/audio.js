@@ -131,7 +131,7 @@ export function engine() {
   }
   function passing(car, traffic) {
     const height = car.y || 0
-    const distance2 = c => (c.x - car.x) ** 2 + (c.z - car.z) ** 2 + height ** 2
+    const distance2 = c => (c.x - car.x) ** 2 + (c.z - car.z) ** 2 + (height-(c.y||0)) ** 2
     // Keep a voice attached through the pass, even when proximity order flips.
     // A new car has to be appreciably closer to steal an occupied voice.
     const range = 42
@@ -159,7 +159,7 @@ export function engine() {
       }
       const d = Math.sqrt(1 + v.distance)
       const x = (c.x - car.x) / d, z = (c.z - car.z) / d
-      const listener = car.vx * x + car.vz * z - (car.vy || 0) * height / d
+      const listener = car.vx * x + car.vz * z - (car.vy || 0) * (height-(c.y||0)) / d
       const source = c.vx * x + c.vz * z
       const doppler = (343 + listener) / (343 + source)
       const proximity = unit(1 - d / range) ** 2 / Math.sqrt(1 + v.distance / 64)
