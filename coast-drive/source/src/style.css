@@ -193,3 +193,57 @@ h1 { font: 400 clamp(40px, 4.5vw, 78px)/1 'Racing Sans One', sans-serif; margin:
   #stunt { top: 4% }
   #notice { top: 18% }
 }
+
+#tracks, #pauseTracks { gap:5px; padding:0 11px; font-size:14px }
+#pauseTracks { float:right; height:34px }
+#chooser { position:fixed; inset:0; display:grid; place-items:center; background:radial-gradient(ellipse at 80% 25%,#1b3a46,transparent 60%),radial-gradient(ellipse at 10% 80%,#2c2242,transparent 58%),#09121d; overflow:auto; touch-action:pan-y }
+.trackbox { width:min(92vw,1000px); padding:18px 0 }
+#chooser h1 { font:700 clamp(30px,5vw,54px)/1 'Barlow Condensed'; margin:3.5vh 0 2.5vh; text-transform:uppercase }
+.destinations { display:grid; grid-template-columns:1fr 1fr; gap:18px }
+.destinations button { position:relative; height:clamp(190px,49vh,390px); display:flex; flex-direction:column; align-items:flex-start; justify-content:end; padding:clamp(15px,2.3vw,30px); background:linear-gradient(0deg,#050b14 0%,#060f1fd9 14%,transparent 65%),var(--preview) center/cover; overflow:hidden; text-align:left; font-size:15px; color:#dce6f4; border-radius:18px }
+#neon { --preview: url("./neon.jpg") }
+#village { --preview: url("./village.jpg") }
+.destinations strong { font:400 clamp(25px,3.7vw,48px)/1.3 'Racing Sans One'; color:white }
+.destinations .tag { position:absolute; top:16px; left:16px; padding:7px 11px; border-radius:6px; letter-spacing:.12em; font-size:11px; color:white; background:#09121dcc }
+.destinations svg { position:absolute; right:5%; bottom:10%; background:var(--accent); color:#111; padding:7px; width:34px; height:34px; border-radius:50% }
+.destinations button:hover,.destinations button[aria-current=true] { border-color:var(--accent); box-shadow:0 0 0 2px var(--accent) }
+.destinations button[aria-current=true] .tag { background:#ff6826; color:#14181a }
+#dismiss { margin:16px auto 0; padding:0 20px }
+#paints { display:flex; gap:10px; margin:0 0 12px }
+#paints button { width:29px; min-width:0; height:29px; border-radius:50% }
+#paints button[aria-pressed=true]{ outline:2px solid white; outline-offset:2px }
+#best { font-variant-numeric:tabular-nums; text-shadow:0 1px 3px #000 }
+@media(max-width:700px) and (orientation:portrait){
+ .destinations { grid-template-columns:1fr;gap:12px }
+ .destinations button {height:clamp(150px,31svh,290px);font-size:13px}
+ .destinations strong {font-size:32px}
+}
+@media(max-height:510px){
+ .trackbox {padding:8px 0}
+ #chooser h1{font-size:23px;margin:7px 0 10px}
+ .destinations button {height:55svh;font-size:12px}
+ #dismiss {margin-top:8px;height:32px}
+}
+@media(max-width:700px){
+ #tracks {font-size:13px;padding:0 8px}
+ #tracks svg {display:none}
+ #brand .wordmark {font-size:15px}
+ nav {gap:3px}
+ nav button,#garage {min-width:33px}
+}
+@media(max-width:375px){#brand .wordmark{display:none} .mode {max-width:70px;letter-spacing:.07em}}
+.destinations button { background:#0c1724; isolation:isolate; padding:0 5% 17px }
+.destinations button::before {content:"";position:absolute;inset:0 0 92px;z-index:-1;background:linear-gradient(transparent 85%,#0c1724),var(--preview) 50% 60% / cover}
+.destinations strong {font-size:clamp(27px,3.7vw,42px)}
+.destinations svg {bottom:28px}
+@media(max-width:740px),(max-height:560px){
+ .destinations button {padding-bottom:11px;font-size:12px}
+ .destinations button::before {bottom:65px}
+ .destinations strong {font-size:27px}
+ .destinations .tag {top:8px;left:8px;font-size:9px;padding:5px}
+ .destinations svg {bottom:14px;width:28px;height:28px}
+}
+@media(max-width:700px) and (orientation:portrait){
+ .destinations button::before {background-position:50% 57%}
+}
+@media(max-height:380px){#paints {position:absolute;top:14px;left:14px}.picker{padding-top:26px}#cars{margin:4px 0}}

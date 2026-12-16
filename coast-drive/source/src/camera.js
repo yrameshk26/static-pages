@@ -36,7 +36,7 @@ export class ChaseCamera {
     this.hold = .85
   }
 
-  update(camera, car, blockers, view, dt, dragging, impact, landing, reduced) {
+  update(camera, car, blockers, view, dt, dragging, impact, landing, reduced, surface=roadHeight) {
     const bumper = view === 2, wide = view === 1, portrait = camera.aspect < 1
     const speed = Math.hypot(car.vx, car.vz)
     this.time += dt
@@ -79,11 +79,11 @@ export class ChaseCamera {
       // cresting a rise and let the car move vertically within the frame.
       const lift = (desired - r) * .72 + boom * Math.sin(this.elevation)
       const base = (wide ? 4.35 : 2.08) + (portrait ? .7 : 0) - rush * .2
-      y = Math.max(roadHeight(x, z) + .75, this.heave + base + lift - this.pitch * r * .42)
+      y = Math.max(surface(x, z) + .75, this.heave + base + lift - this.pitch * r * .42)
       const aim = car.y + .72 + clamp(this.pitch, -.22, .22) * 1.3
       pitch = -Math.atan2(y - aim, r) + (portrait ? .025 : .137) * Math.min(1, r / 5)
     }
-    camera.position.set(x, Math.max(y + vibration, roadHeight(x, z) + .52), z)
+    camera.position.set(x, Math.max(y + vibration, surface(x, z) + .52), z)
     camera.rotation.set(pitch + vibration * .052, -yaw, -this.bank + this.shake * Math.sin(this.time * 53) * .14, 'YXZ')
     camera.fov = (portrait ? 64 : bumper ? 64 : 52) + rush * 14
     camera.updateProjectionMatrix()

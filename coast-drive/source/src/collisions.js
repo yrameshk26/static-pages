@@ -1,15 +1,17 @@
 // Three overlapping contact circles approximate the rotating chassis. At 120 Hz
 // even the fastest car travels less than a circle radius per physics tick.
-export function resolveContacts(car, obstacles, traffic) {
+export function resolveContacts(car, obstacles, traffic, cityBounds=true) {
   let impact = 0, hitX = 0, hitZ = 0
   const sin = Math.sin(car.heading), cos = Math.cos(car.heading)
-  function contact(x, z, w, d, vx = 0, vz = 0) {
+  function contact(x, z, w, d, vx = 0, vz = 0, heading=0) {
     if (Math.abs(car.x - x) > w + 2.5 || Math.abs(car.z - z) > d + 2.5) return
     // Resolve the deepest circle once. A flush side impact hits the centre
     // instead of generating a fictitious spin from whichever end runs first.
+    const cs=Math.cos(heading), sn=Math.sin(heading)
     let depth = 0, nx, nz, arm
     for (const l of [0, 1.22, -1.22]) {
-      const dx = car.x + sin * l - x, dz = car.z - cos * l - z
+      const rx = car.x + sin * l - x, rz = car.z - cos * l - z
+      const dx=rx*cs+rz*sn, dz=-rx*sn+rz*cs
       const ox = dx - Math.max(-w, Math.min(w, dx))
       const oz = dz - Math.max(-d, Math.min(d, dz))
       const distance = Math.hypot(ox, oz)
@@ -29,6 +31,9 @@ export function resolveContacts(car, obstacles, traffic) {
       }
     }
     if (!depth) return
+    const worldX=nx*cs-nz*sn
+    nz=nx*sn+nz*cs
+    nx=worldX
     car.x += nx * depth
     car.z += nz * depth
 
@@ -55,9 +60,10 @@ export function resolveContacts(car, obstacles, traffic) {
   for (const t of traffic) {
     if (Math.abs((t.y ?? 0) - car.y) > 1.5) continue
     const length = t.model === 3 ? 2.55 : 2.17
-    contact(t.x, t.z, t.ns ? 1 : length, t.ns ? length : 1, t.vx, t.vz)
+    if(!cityBounds) contact(t.x,t.z,1,length,t.vx,t.vz,t.heading)
+    else contact(t.x, t.z, t.ns ? 1 : length, t.ns ? length : 1, t.vx, t.vz)
   }
-  for (const s of [-1, 1]) {
+  if(cityBounds) for (const s of [-1, 1]) {
     contact(s * 324, 0, 2.3, 325)
     contact(0, s * 324, 325, 2.3)
   }

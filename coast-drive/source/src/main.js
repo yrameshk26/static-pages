@@ -1,4 +1,7 @@
 import './style.css'
+import {valley} from './alpine/world.js'
+import {veloce} from './alpine/veloce.js'
+import {edge,route,nearest,Laps,roadHeight as mountain} from './alpine/route.js'
 import * as T from 'three'
 import { createIcons, createElement, Volume2, VolumeX, CarFront, Camera, Maximize, Pause, MapPin, Wrench,
   ChevronLeft, ChevronRight, RotateCcw, Play, X, ArrowRight } from 'lucide'
@@ -18,23 +21,16 @@ createIcons({ icons: { Volume2, Wrench, CarFront, Camera, Maximize, Pause, MapPi
 
 function start() {
   const renderer = new T.WebGLRenderer({ canvas: $('game'), antialias: true, powerPreference: 'high-performance' })
-  const scene = new T.Scene()
+  let scene, city, lights, trafficGroup, traffic, effects, alpine, laps, surface, models
+  const worlds = new Map()
   const camera = new T.PerspectiveCamera(54, 1, .08, 750)
   const chase = new ChaseCamera()
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
-  const city = buildCity(scene, renderer)
-  buildRises(scene)
-  const lights = vehicleLights(scene)
-  const trafficGroup = new T.Group()
-  scene.add(trafficGroup)
-  const traffic = createTraffic(trafficGroup)
-  const effects = groundEffects(scene)
-  const models = []
   const vehicle = new T.Group()
   const display = { x: 2.35, z: 46, y: 0, heading: .85, slip: 0, grounded: true,
     speed: 0, vx: 0, vz: 0, steer: 0, pitch: 0, roll: 0, braking: false }
-  scene.add(vehicle)
-  let car, index = 0, selected = 0, mode = 'drive', view = 0
+
+  let car, index = 0, selected = 0, mode = 'tracks', view = 0
   let elapsed = 0, accumulator = 0, sound, audible = true
   let drag
   const keys = new Set()
@@ -51,7 +47,55 @@ function start() {
   addEventListener('resize', resize)
   resize()
 
+  function loadTrack(name){
+    alpine = name === 'village'
+    surface = alpine ? mountain : roadHeight
+    camera.far = alpine ? 4500 : 750
+    camera.updateProjectionMatrix()
+    renderer.toneMapping = alpine ? T.ACESFilmicToneMapping : T.NoToneMapping
+    renderer.toneMappingExposure = alpine ? .88 : 1
+    renderer.shadowMap.enabled = alpine
+    if(!worlds.has(name)){
+      const scene=new T.Scene()
+      const trafficGroup=new T.Group()
+      scene.add(trafficGroup)
+      let city, lights, effects
+      if(alpine){
+        city={blockers:[],update:()=>{}}
+        lights=valley(scene, renderer)
+        effects=()=>{}
+      }else{
+        city=buildCity(scene,renderer)
+        buildRises(scene)
+        lights=vehicleLights(scene)
+        effects=groundEffects(scene)
+      }
+      worlds.set(name,{scene,city,lights,effects,trafficGroup,
+        traffic:createTraffic(trafficGroup,alpine), models:[]})
+    }
+    ;({scene,city,lights,effects,trafficGroup,traffic,models}=worlds.get(name))
+    scene.add(vehicle)
+    display.x=alpine?236:2.35
+    display.z=alpine?54:46
+    $('best').textContent=''
+    $('trackName').textContent=alpine?'GLACIER VALLEY':'NEON CITY'
+    $('game').ariaLabel=alpine?'Glacier Valley circuit':'Neon City streets'
+    view=elapsed=0
+    reset()
+    changeMode('drive')
+  }
+
   function setModel(i) {
+    if(alpine && i===0 && !models[i]){
+      const custom=veloce()
+      const parked=new Car()
+      models[i]={group:custom.root,paint:custom.paint,animate(steer,spin,braking,reverse,state){
+        custom.update(state||parked,braking)
+        // The shared vehicle parent owns world transforms.
+        custom.root.position.set(0,0,0)
+        custom.root.rotation.set(0,0,0)
+      }}
+    }
     models[i] ??= makeCar(i)
     vehicle.clear()
     vehicle.add(models[i].group)
@@ -59,13 +103,56 @@ function start() {
   }
   function reset() {
     car = new Car(index)
-    spawn(car, traffic.cars)
-    car.y = roadHeight(car.x, car.z)
+    laps=alpine?new Laps():null
+    if(alpine){
+      traffic.reset()
+      ;[car.x,car.y,car.z]=route(0,3.45)
+      const p=nearest(car.x,car.z)
+      car.heading=Math.atan2(p.nz,p.nx)
+    }else{
+      spawn(car, traffic.cars)
+      car.y = roadHeight(car.x, car.z)
+    }
     setModel(index)
     chase.reset()
+    chase.angle=car.heading
     accumulator = 0
   }
-  reset()
+  let previousMode
+  function tracks(){
+    if(!scene||mode==='tracks')return
+    previousMode=mode
+    changeMode('tracks')
+    $('dismiss').hidden=false
+    $(alpine?'village':'neon').focus()
+  }
+  function dismiss(){
+    if(!scene)return
+    $('chooser').hidden=true
+    changeMode(previousMode)
+  }
+  $('tracks').onclick=$('pauseTracks').onclick=tracks
+  $('dismiss').onclick=dismiss
+  for(const id of ['village','neon'])$(id).onclick=()=>{
+    if(scene&&alpine===(id==='village'))return changeMode('drive')
+    $('chooser').hidden=true
+    $('loading').hidden=false
+    $('loading').querySelector('p').textContent=id==='village'?'Loading Glacier Valley…':'Loading Neon City…'
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      try{ loadTrack(id) }
+      catch(error){
+        $('loading').querySelector('p').textContent='Could not load the track. Reload to try again.'
+        console.error(error)
+      }
+    }))
+  }
+  for(const b of document.querySelectorAll('[data-color]')){
+    b.onclick=()=>{
+      models[0].paint.color.set(b.dataset.color)
+      for(const swatch of $('paints').children)swatch.setAttribute('aria-pressed',String(swatch===b))
+      dirty=true
+    }
+  }
 
   function clearInput() {
     keys.clear()
@@ -74,6 +161,9 @@ function start() {
   }
   function changeMode(next) {
     mode = next
+    $('chooser').hidden=mode!=='tracks'
+    $('village').setAttribute('aria-current',String(alpine))
+    $('neon').setAttribute('aria-current',String(!alpine))
     dirty = true
     trafficGroup.visible = mode !== 'garage'
     clearInput()
@@ -92,6 +182,7 @@ function start() {
   function preview(i) {
     dirty = true
     setModel(i)
+    $('paints').hidden=!(alpine&&i===0)
     $('model').textContent = specs[i].name
     $('stats').textContent = `${specs[i].hp} HP  ·  ${specs[i].maxSpeed} km/h  ·  ${specs[i].mass} kg`
     Array.from($('cars').children).forEach((b, n) => b.setAttribute('aria-pressed', String(n === i)))
@@ -183,6 +274,13 @@ function start() {
     keys.add(code)
   }
   addEventListener('keydown', e => {
+    if(mode==='tracks'){
+      if(e.code==='Escape')dismiss()
+      if(e.code==='ArrowLeft')$('neon').focus()
+      if(e.code==='ArrowRight')$('village').focus()
+      return
+    }
+    if(e.code==='KeyT'&&!e.repeat){tracks();return}
     if (e.ctrlKey || e.metaKey || e.altKey) return
     if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault()
     if (e.code === 'Enter' && e.target instanceof HTMLButtonElement) return
@@ -240,9 +338,10 @@ function start() {
     while (accumulator >= tick) {
       elapsed += tick
       traffic.step(tick, elapsed, car)
-      car.step(tick, input, roadHeight)
+      car.step(tick, input, surface)
       landing = Math.max(landing, car.landing)
-      const hit = resolveContacts(car, city.blockers, traffic.cars)
+      const hit = resolveContacts(car, city.blockers, traffic.cars,!alpine)
+      if(alpine)laps.tick(edge(car).l,tick)
       if (hit > impact) {
         strongestHit = car.lastHit
         impact = hit
@@ -259,9 +358,9 @@ function start() {
     car.braking = !!(input.handbrake || (car.gear < 0 ? input.gas : input.brake))
     models[index].animate(car.steer, car.spin, car.braking, car.gear < 0, car)
     effects(car, dt, impact, landing)
-    drawHud(car, traffic.cars, dt, impact, landing)
+    drawHud(car, traffic.cars, dt, impact, landing,laps)
     vehicle.visible = view !== 2
-    chase.update(camera, car, city.blockers, view, dt, !!drag, impact, landing, reduced.matches)
+    chase.update(camera, car, city.blockers, view, dt, !!drag, impact, landing, reduced.matches,surface)
   }
 
   function showroom(dt) {
@@ -272,8 +371,8 @@ function start() {
     vehicle.rotation.set(0, -display.heading, 0)
     models[selected].animate(0, 0, false, false)
     const distance = narrow ? 7.4 / camera.aspect : Math.max(6.25, 12.8 / camera.aspect)
-    camera.position.set(2.35, .72 + distance * .175, 46 + distance)
-    camera.lookAt(2.35, .72, 46)
+    camera.position.set(display.x, .72 + distance * .175, display.z + distance)
+    camera.lookAt(display.x, .72, display.z)
     camera.fov = 41
     camera.setViewOffset(innerWidth, innerHeight, narrow ? 0 : -.18 * innerWidth, narrow ? .20 * innerHeight : 0, innerWidth, innerHeight)
     effects(display, dt, 0, 0)
@@ -283,6 +382,7 @@ function start() {
     const dt = Math.min(.2, Math.max(0, (now - last) / 1000))
     last = now
     requestAnimationFrame(render)
+    if(mode==='tracks')return
     if (!dirty && (mode === 'paused' || (mode === 'garage' && reduced.matches))) return
     dirty = false
     // Keep the HTML instruments sharp while scaling only the 3D buffer on
