@@ -10,13 +10,24 @@ cost time. Read with `CLAUDE.md`.
 ## Travel stories
 
 `stories/` is a separate set of public posts, not the itinerary app. One shared
-`stories/blog.css` and `stories/blog.js`, then a folder per post with `index.html`,
-compressed JPEGs, and an `og.jpg` at 1200 by 630. No Tailwind, no checklist, no
-localStorage. The share button uses the Web Share API and copies the URL when sharing
-is unavailable. Copy itinerary reads the `#day-list` text.
+`stories/blog.css` and `stories/blog.js`. Each post is a folder with `index.html`,
+full JPEGs, `images/thumbs/` at 800 px, and an `og.jpg` at 1200 by 630.
+
+Theme: an inline script in `<head>` sets `data-theme` from `localStorage` key
+`stories-theme` (`light` or `dark`) before paint, otherwise from
+`prefers-color-scheme`. The toggle writes that key. Do not rename it.
+
+The share button uses the Web Share API and copies the URL when sharing is
+unavailable. Copy itinerary reads the `#day-list` text. Photos open in a
+`<dialog class="lightbox">`. Route maps are Leaflet with CARTO tiles, loaded when
+the map scrolls near the viewport. Light and dark tiles swap with the theme.
+
+Finland is its own post at `stories/finland-lapland-winter/`. The London story
+keeps the URL `stories/uk-finland-winter/` and links to Finland as part two.
 
 Do not link these posts at the working itinerary pages. Those pages carry operational
-notes the stories deliberately leave out.
+notes the stories deliberately leave out. Do not put flight numbers, names or
+booking references on a story.
 
 ## Shape of a trip page
 

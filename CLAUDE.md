@@ -109,8 +109,9 @@ model identifier in any committed artefact.
 | `scribble-sky/index.html` | Scribble Sky, Support and Privacy | Static app support page |
 | `champlain-camping/index.html` | Moved: Mora Camping 2026 | Redirect stub, 31 lines |
 | `trail-manifest/index.html` | Moved: Mora Camping 2026 | Redirect stub, 31 lines |
-| `stories/index.html` | Travel stories | Public index for the three posts below |
-| `stories/uk-finland-winter/index.html` | Winter trip story | Public post, Nov 21 to Dec 9. No flight numbers |
+| `stories/index.html` | Travel stories | Public index. Light and dark themes |
+| `stories/uk-finland-winter/index.html` | London, Edinburgh, Dublin | Part one. URL kept. Links to Finland |
+| `stories/finland-lapland-winter/index.html` | Helsinki and Lapland | Part two, Dec 1 to Dec 8 |
 | `stories/fall-foliage-road-trip/index.html` | Fall foliage story | Public post, Oct 9 to 12 |
 | `stories/mora-camping/index.html` | Mora camping story | Public post, Jul 31 to Aug 3 |
 
