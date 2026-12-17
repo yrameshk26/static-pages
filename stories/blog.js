@@ -12,6 +12,23 @@
     return root.getAttribute("data-theme") === "dark" ? "dark" : "light";
   }
 
+  function applyTheme(theme, persist) {
+    if (theme !== "light" && theme !== "dark") theme = "light";
+    root.setAttribute("data-theme", theme);
+    root.style.colorScheme = theme === "dark" ? "only dark" : "only light";
+    root.style.backgroundColor = theme === "dark" ? "#11100e" : "#f3efe7";
+    if (document.body) document.body.style.backgroundColor = root.style.backgroundColor;
+    var scheme = document.querySelector('meta[name="color-scheme"]');
+    if (scheme) scheme.setAttribute("content", theme);
+    var chrome = document.querySelector('meta[name="theme-color"]');
+    if (chrome) chrome.setAttribute("content", theme === "dark" ? "#11100e" : "#f3efe7");
+    if (persist) {
+      try { localStorage.setItem(key, theme); } catch (err) {}
+    }
+    paintToggle();
+    if (mapApi) mapApi.setTheme(theme);
+  }
+
   function say(message, id) {
     if (id !== undefined && id !== ticket) return;
     if (status) status.textContent = message;
@@ -43,13 +60,14 @@
     toggle.textContent = dark ? "Light mode" : "Dark mode";
   }
   paintToggle();
+  window.addEventListener("pageshow", function () {
+    var stored = null;
+    try { stored = localStorage.getItem(key); } catch (err) {}
+    if (stored === "light" || stored === "dark") applyTheme(stored, false);
+  });
   if (toggle) {
     toggle.addEventListener("click", function () {
-      var next = currentTheme() === "dark" ? "light" : "dark";
-      root.setAttribute("data-theme", next);
-      try { localStorage.setItem(key, next); } catch (err) {}
-      paintToggle();
-      if (mapApi) mapApi.setTheme(next);
+      applyTheme(currentTheme() === "dark" ? "light" : "dark", true);
     });
   }
 
