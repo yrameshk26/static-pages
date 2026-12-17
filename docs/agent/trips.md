@@ -10,7 +10,7 @@ too, for the same reason. It is their published reservations line. Do not add th
 rental confirmation number. The full private record lives at
 `/home/user/finland-england-booking-record.md`, outside the repo.
 
-**Last updated:** 2026-11-02
+**Last updated:** 2026-12-17
 
 ---
 
@@ -262,6 +262,69 @@ wilderness areas and the Appalachian Trail, and names Sabbaday Falls. Fort Drum 
 airspace R-5201 sits next to Watertown, continuous since March 2026. Gilford has Laconia
 airport in the town itself, uncontrolled. Oct 12 is Columbus Day and Canadian Thanksgiving,
 so crowds are a further problem. Advice given: leave it at home unless it is under 250 g.
+
+---
+
+## Christmas Road Trip, Dec 24 to 28 2026
+
+`christmas-2026-road-trip/index.html`. Ajax to Montreal, Parc Omega on Christmas Day,
+Quebec City, Laval, then home. Two adults, a 4-year-old and a 1-year-old, in a Tesla
+Cybertruck. Five day cards. The stay calendar starts weeks on Sunday, same as the fall
+road trip.
+
+Stats on the page: 5 Days, 3 Hotels, ~23h Driving, 4 Travellers. The 23 hours is the sum
+of the stated drive times (6 hr, 1 hr 50 min each way, 3 hr 35 min, 3 hr 35 min, 5 hr 50
+min). Thursday and Monday say "plus stops" on top of that.
+
+### Stays
+
+| Nights | Where |
+|---|---|
+| Dec 24 to 26 | Hotel Railwayparc Montreal, Tapestry Collection by Hilton, 6645 Rue Saint-Jacques. Check-in 3 PM, check-out noon. Free parking and EV charging. Breakfast costs extra. |
+| Dec 26 to 27 | DoubleTree by Hilton Quebec Resort, 7900 rue du Marigot. Check-in 4 PM, check-out noon. Free parking and EV charging. |
+| Dec 27 to 28 | Residence Inn by Marriott Laval, 2035 Autoroute des Laurentides, on a Marriott free night. Free parking. EV charging subject to availability. No pool. |
+| Dec 28 | Drive home to Ajax. No hotel. |
+
+The Laval street address is the one on the hotel's own page. The source note did not
+include it. No phone number is on the page.
+
+Breakfast at the Residence Inn is Monday to Friday 6:30 to 9:30 AM, and Saturday and
+Sunday 7:00 to 10:00 AM, read from the hotel page on Dec 17, 2026. The source only
+mentioned the weekend window. Monday Dec 28 at 7:30 AM sits inside the weekday window.
+
+### What is booked, and what is not
+
+- Parc Omega, Fri Dec 25, 9:30 AM. Booked. Leave Montreal by about 7:15 AM or a late
+  arrival can be charged the difference. The page does not carry a confirmation number.
+- Hotels, all three, booked. No rates on the page.
+- Biodome, Sat Dec 26, is the only checklist box (`xmas26-book-biodome`). Timed tickets,
+  including the free tickets for ages 0 to 4. Adults CAD 25.50, family ticket CAD 68.
+- Aquarium du Québec tickets are sold on site only. Family CAD 100.50 plus tax, ages 2
+  and under free. Not a checkbox.
+- Cosmodome is pay on the day. Exhibition CAD 12 per adult plus tax, ages 6 and under
+  free, family CAD 30 plus tax.
+- Dufferin Terrace toboggan is CAD 5 a ride, tax included. Under 3 free. Under 10 with
+  an adult.
+
+Public ticket prices are on the page because the itinerary asked for them, in Canadian
+dollars. Same rule as the winter page: attraction prices still to pay can be shown.
+Hotel rates, card numbers and confirmation numbers stay off.
+
+### Hours and closures kept from the Dec 16 source
+
+Grand Marché de Noël, Atwater (season ends after 3 PM on Dec 24), Biodome, Montreal
+Science Centre (closed Dec 24 to 27, labour dispute since Nov 22), German Christmas
+Market (ended Dec 23), Dufferin toboggan, Valcartier (on the hours table only, not on
+the driving plan), Cosmodome. Jardins de lumière ended Nov 1. Hôtel de Glace has no
+exact opening date. Christmas Day also closes the Insectarium, Botanical Garden,
+Planetarium, Biosphere and the Mont-Royal tubing hill.
+
+### Charging
+
+Supercharger sites from supercharge.info, checked Dec 16, 2026. Thursday: Kingston
+(Dalton Ave or Hwy 15) and Cornwall (805 Brookdale Ave). Saturday: Drummondville
+(Bd Saint-Joseph) or Saint-Germain-de-Grantham. Sunday: those two, or Laval (Ave du
+Cosmodome). Monday: Cornwall, then Kingston.
 
 ---
 
