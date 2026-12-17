@@ -3,7 +3,7 @@
 How the trip pages are built, the data shapes inside them, and the traps that have already
 cost time. Read with `CLAUDE.md`.
 
-**Last updated:** 2026-11-02
+**Last updated:** 2026-12-17
 
 ---
 
@@ -89,8 +89,14 @@ Drives the month calendar. One entry per stay.
   when: 'Mon Oct 12, no hotel' }               // optional, overrides the computed range line
 ```
 
-Week start differs per page: the fall page starts weeks on **Sunday**, the winter page on
-**Monday**. Do not unify them without being asked.
+Week start differs per page: the fall page and the Christmas road trip start weeks on
+**Sunday**, the winter page on **Monday**. Do not unify them without being asked.
+
+### `HOURS[]` (Christmas road trip only)
+
+Eight holiday-hour rows for Dec 24 to 27. Rendered twice from one array: a
+`<table class="hrs-table">` inside `hidden md:block`, and stacked `.hrs-card` blocks
+inside `md:hidden`. Closed and "season over" cells get the `hrs-shut` class.
 
 ### `ATTRACTIONS[]` (winter page only)
 
@@ -127,6 +133,7 @@ ride instead. Samiland feeding stays on the Friday card and in the Every stop li
 |---|---|---|
 | `uk-finland-trip` | `ukfin-book-<id>` | one key per checklist item |
 | `fall-foliage-trip` | `nefall-book-<id>` | one key per checklist item |
+| `christmas-2026-road-trip` | `xmas26-book-<id>` | one key per checklist item. Currently only `xmas26-book-biodome` |
 | `mora-camping-2026` | `trail-manifest-checked-v1` | single JSON blob. **Never rename**, real users have state here |
 
 ---

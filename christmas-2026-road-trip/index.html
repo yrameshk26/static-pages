@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Christmas Road Trip: Ajax to Montreal, Quebec City and Laval</title>
+    <meta name="description" content="Family Christmas road trip, Thu Dec 24 to Mon Dec 28 2026. Ajax to Montreal, Parc Omega, Quebec City and Laval, with hotels, holiday hours and EV charging stops. Ticket prices in Canadian dollars.">
+    <meta name="theme-color" content="#090d16">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://yrameshk26.github.io/static-pages/christmas-2026-road-trip/">
+    <meta property="og:title" content="Christmas Road Trip: Ajax, Montreal, Quebec City, Laval">
+    <meta property="og:description" content="Dec 24 to 28 2026. Hotels, day by day plan, holiday hours and Supercharger stops. Ticket prices in Canadian dollars.">
+    <meta property="og:image" content="https://images.pexels.com/photos/13926491/pexels-photo-13926491.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=1200">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>❄️</text></svg>">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Plus Jakarta Sans', 'sans-serif'] },
+                    colors: {
+                        brand: {
+                            gold: '#facc15', aurora: '#34d399', ice: '#22d3ee',
+                            bg: '#090d16', surface: '#111827'
+                        }
+                    },
+                    boxShadow: {
+                        'card': '0 25px 60px -15px rgba(0,0,0,.55)',
+                        'card-hover': '0 35px 80px -15px rgba(0,0,0,.7)'
+                    },
+                    animation: { 'float': 'float 3s ease-in-out infinite' },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-10px)' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        html, body { height: 100%; }
+        body {
+            background-color: #090d16;
+            color: #f8fafc;
+            overscroll-behavior-y: none;
+            width: 100vw;
+            height: 100vh;
+            height: 100dvh;
+        }
+        #feed {
+            -webkit-overflow-scrolling: touch;
+            touch-action: pan-y;
+            overflow-x: hidden;
+            overscroll-behavior-y: contain;
+        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .glass {
+            background: rgba(17, 24, 39, 0.72);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .grad-ice {
+            background: linear-gradient(120deg, #22d3ee, #facc15, #fb7185);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-size: 200% auto;
+            animation: shine 4s linear infinite;
+        }
+        @keyframes shine { to { background-position: 200% center; } }
+        .reveal { opacity: 0; transform: translateY(28px); transition: opacity .7s ease, transform .7s cubic-bezier(.22, 1, .36, 1); }
+        .reveal.in { opacity: 1; transform: none; }
+        .reveal-3d {
+            opacity: 0;
+            transform: perspective(900px) rotateX(9deg) translateY(46px) scale(.97);
+            transition: opacity .8s ease, transform .8s cubic-bezier(.22, 1, .36, 1);
+        }
+        .reveal-3d.in { opacity: 1; transform: none; }
+        @media (prefers-reduced-motion: reduce) {
+            .reveal, .reveal-3d, .grad-ice { opacity: 1; transform: none; transition: none; animation: none; }
+        }
+        #snow-canvas { position: fixed; inset: 0; z-index: 40; pointer-events: none; }
+        .tilt-wrap { perspective: 1000px; }
+        .tilt-card { position: relative; }
+        .tilt-card::after {
+            content: ''; position: absolute; inset: 0; z-index: 20; pointer-events: none;
+            background: linear-gradient(105deg, transparent 40%, rgba(255,255,255,.07) 50%, transparent 60%);
+            transform: translateX(-130%);
+            transition: transform .9s ease;
+        }
+        .group:hover .tilt-card::after { transform: translateX(130%); }
+        .card-img { transform: scale(1.15); will-change: transform; }
+        #scroll-progress {
+            position: fixed; top: 0; left: 0; height: 3px; width: 0%; z-index: 70;
+            background: linear-gradient(90deg, #22d3ee, #facc15, #fb7185);
+            box-shadow: 0 0 12px rgba(34, 211, 238, .45);
+        }
+        .glow-card { position: relative; }
+        .glow-card::before {
+            content: ''; position: absolute; inset: -3px; border-radius: 1.7rem; z-index: 0;
+            background: linear-gradient(120deg, #22d3ee, #facc15, #fb7185, #22d3ee);
+            background-size: 300% 300%; animation: glowShift 9s ease infinite;
+            filter: blur(16px); opacity: .28;
+        }
+        .glow-card > div { position: relative; z-index: 1; }
+        @keyframes glowShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        @media (prefers-reduced-motion: reduce) { .glow-card::before { animation: none; } }
+
+        .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+        .cal-mtitle { font-size: 10px; font-weight: 900; letter-spacing: .18em; text-transform: uppercase; margin: 0 0 8px; opacity: .8; }
+        .cal-dow { text-align: center; font-size: 8px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; opacity: .45; padding-bottom: 3px; }
+        .cal-drow { margin-bottom: 2px; }
+        .cal-day { text-align: center; font-size: 11px; font-weight: 700; line-height: 1.55; border-radius: 6px; }
+        .cal-day.out { opacity: .18; }
+        .cal-day.trip { background: rgba(250, 204, 21, .15); }
+        .cal-bars { margin-bottom: 7px; min-height: 16px; align-content: start; }
+        .cal-bar { display: flex; align-items: center; height: 16px; padding: 0 4px; border-radius: 2px;
+                   font-size: 7.5px; font-weight: 900; color: #0b1020; overflow: hidden; }
+        .cal-bar span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .cal-bar.s { border-top-left-radius: 8px; border-bottom-left-radius: 8px; }
+        .cal-bar.e { border-top-right-radius: 8px; border-bottom-right-radius: 8px; }
+        .cal-bar.tv { color: #f1f5f9; background-image: repeating-linear-gradient(115deg, rgba(255,255,255,.16) 0 5px, transparent 5px 10px); }
+        .cal-key { display: flex; align-items: flex-start; gap: 8px; }
+        .cal-chip { width: 11px; height: 11px; border-radius: 4px; flex: none; margin-top: 3px; }
+        @media (min-width: 768px) {
+            .cal-day { font-size: 13px; }
+            .cal-bars { min-height: 20px; }
+            .cal-bar { height: 20px; font-size: 9.5px; }
+        }
+        .cal-day.hit, .cal-bar.hit { cursor: pointer; }
+        .cal-day.hit { transition: background .15s ease, transform .15s ease; }
+        .cal-day.hit:hover { background: rgba(250, 204, 21, .32); transform: translateY(-1px); }
+        .cal-bar.hit:hover { filter: brightness(1.14); }
+        .cal-day.hit:focus-visible, .cal-bar.hit:focus-visible { outline: 2px solid #22d3ee; outline-offset: 2px; }
+        .cal-flash { animation: calFlash 2s ease; }
+        @keyframes calFlash {
+            0%   { box-shadow: 0 0 0 0 rgba(34, 211, 238, 0); }
+            10%  { box-shadow: 0 0 0 4px rgba(34, 211, 238, .6); }
+            60%  { box-shadow: 0 0 0 4px rgba(34, 211, 238, .38); }
+            100% { box-shadow: 0 0 0 0 rgba(34, 211, 238, 0); }
+        }
+        @media (prefers-reduced-motion: reduce) { .cal-flash { animation-duration: .01s; } }
+
+        .hrs-table { width: 100%; border-collapse: collapse; }
+        .hrs-table th { text-align: left; font-size: 9px; letter-spacing: .12em; text-transform: uppercase;
+                        font-weight: 900; opacity: .5; padding: 0 8px 7px 0; }
+        .hrs-table td { padding: 9px 8px 9px 0; vertical-align: top; font-size: 12px; line-height: 1.4; }
+        .hrs-table tbody tr + tr td { border-top: 1px solid rgba(148, 163, 184, .16); }
+        .hrs-card + .hrs-card { border-top: 1px solid rgba(148, 163, 184, .16); }
+        .hrs-shut { color: #fda4af; }
+    </style>
+</head>
+<body class="overflow-hidden flex flex-col">
+
+    <canvas id="snow-canvas"></canvas>
+    <div id="scroll-progress"></div>
+
+    <header class="flex-none w-full z-50 glass p-4 flex justify-between items-center shadow-md">
+        <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 flex-none rounded-full bg-gradient-to-br from-cyan-400 to-rose-500 p-[2px]">
+                <div class="w-full h-full bg-brand-bg rounded-full flex items-center justify-center text-lg">❄️</div>
+            </div>
+            <div class="min-w-0">
+                <h1 class="text-sm md:text-base font-bold grad-ice truncate">Christmas Road Trip</h1>
+                <p class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider truncate">Ajax to Montreal · Dec 24 to 28, 2026</p>
+            </div>
+        </div>
+        <span class="text-[10px] font-black uppercase tracking-widest bg-emerald-500/15 text-emerald-400 px-3 py-1.5 rounded-full border border-emerald-500/30 whitespace-nowrap flex-none ml-2"><i class="fa-solid fa-check"></i> <span class="hidden sm:inline">Hotels </span>Booked</span>
+    </header>
+
+    <div id="feed" class="flex-1 min-h-0 w-full z-10 overflow-y-auto no-scrollbar">
+        <div class="w-full max-w-5xl mx-auto px-4 md:px-8 pt-5 md:pt-8 pb-24 space-y-6 md:space-y-8">
+
+            <div class="reveal-3d tilt-wrap group">
+                <div class="tilt-card rounded-[2rem] overflow-hidden shadow-card border border-white/10 relative">
+                    <div class="relative h-56 md:h-72 overflow-hidden">
+                        <img src="https://images.pexels.com/photos/13926491/pexels-photo-13926491.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=1600" alt="Chateau Frontenac and Old Quebec in winter" class="card-img absolute inset-0 w-full h-full object-cover brightness-[.72]">
+                        <div class="absolute inset-0 bg-gradient-to-t from-brand-bg via-brand-bg/25 to-transparent"></div>
+                        <div class="absolute bottom-0 left-0 w-full p-6 md:p-8">
+                            <p class="text-cyan-100/90 text-[10px] font-black uppercase tracking-[0.25em] mb-2">Thu Dec 24 to Mon Dec 28</p>
+                            <h2 class="text-3xl md:text-4xl font-black text-white drop-shadow-lg leading-tight">Christmas<br>Road Trip</h2>
+                            <p class="text-slate-200/85 text-sm font-semibold mt-2">Ajax, Montreal, Quebec City and Laval. 2 adults, a 4-year-old and a 1-year-old.</p>
+                        </div>
+                    </div>
+                    <div class="glass p-5 flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-2xl bg-cyan-400/10 border border-cyan-400/30 flex items-center justify-center flex-shrink-0 animate-float">
+                            <i class="fa-solid fa-car-side text-brand-ice text-lg"></i>
+                        </div>
+                        <div>
+                            <p class="text-[10px] uppercase tracking-wider font-bold text-slate-400">Wheels roll, Thu Dec 24 at 7:30 AM</p>
+                            <p id="countdown" class="text-xl md:text-2xl font-black text-white tabular-nums">&middot;&middot;&middot;</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="reveal grid grid-cols-4 gap-2 md:gap-3">
+                <div class="glass rounded-2xl p-3 text-center">
+                    <p class="text-xl md:text-2xl font-black text-brand-gold">5</p>
+                    <p class="text-[9px] uppercase tracking-widest font-bold text-slate-400">Days</p>
+                </div>
+                <div class="glass rounded-2xl p-3 text-center">
+                    <p class="text-xl md:text-2xl font-black text-emerald-400">3</p>
+                    <p class="text-[9px] uppercase tracking-widest font-bold text-slate-400">Hotels</p>
+                </div>
+                <div class="glass rounded-2xl p-3 text-center">
+                    <p class="text-xl md:text-2xl font-black text-brand-ice">~23h</p>
+                    <p class="text-[9px] uppercase tracking-widest font-bold text-slate-400">Driving</p>
+                </div>
+                <div class="glass rounded-2xl p-3 text-center">
+                    <p class="text-xl md:text-2xl font-black text-rose-300">4</p>
+                    <p class="text-[9px] uppercase tracking-widest font-bold text-slate-400">Travellers</p>
+                </div>
+            </div>
+
+            <div class="reveal glass rounded-2xl p-4">
+                <p class="text-[9px] uppercase tracking-[0.2em] font-black text-brand-gold mb-3"><i class="fa-solid fa-route"></i> The loop</p>
+                <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
+                    <span class="px-2 py-1 rounded-lg border bg-slate-800/70 border-white/10 text-slate-200 whitespace-nowrap">Ajax <span class="opacity-60 font-medium">start</span></span>
+                    <i class="fa-solid fa-chevron-right text-[7px] text-slate-500"></i>
+                    <span class="px-2 py-1 rounded-lg border bg-slate-800/70 border-white/10 text-slate-200 whitespace-nowrap">Kingston or Cornwall <span class="opacity-60 font-medium">charge</span></span>
+                    <i class="fa-solid fa-chevron-right text-[7px] text-slate-500"></i>
+                    <span class="px-2 py-1 rounded-lg border bg-brand-gold/15 border-brand-gold/30 text-brand-gold whitespace-nowrap">Montreal <span class="opacity-60 font-medium">2 nights</span></span>
+                    <i class="fa-solid fa-chevron-right text-[7px] text-slate-500"></i>
+                    <span class="px-2 py-1 rounded-lg border bg-slate-800/70 border-white/10 text-slate-200 whitespace-nowrap">Parc Omega <span class="opacity-60 font-medium">Christmas Day</span></span>
+                    <i class="fa-solid fa-chevron-right text-[7px] text-slate-500"></i>
+                    <span class="px-2 py-1 rounded-lg border bg-brand-gold/15 border-brand-gold/30 text-brand-gold whitespace-nowrap">Quebec City <span class="opacity-60 font-medium">1 night</span></span>
+                    <i class="fa-solid fa-chevron-right text-[7px] text-slate-500"></i>
+                    <span class="px-2 py-1 rounded-lg border bg-brand-gold/15 border-brand-gold/30 text-brand-gold whitespace-nowrap">Laval <span class="opacity-60 font-medium">1 night</span></span>
+                    <i class="fa-solid fa-chevron-right text-[7px] text-slate-500"></i>
+                    <span class="px-2 py-1 rounded-lg border bg-slate-800/70 border-white/10 text-slate-200 whitespace-nowrap">Ajax <span class="opacity-60 font-medium">home</span></span>
+                </div>
+                <p class="text-[10px] text-slate-400 mt-3 leading-relaxed">Gold marks the nights. The Cybertruck does the driving, so the long legs stop at Tesla Superchargers. Drive times below are estimates and do not include those stops.</p>
+            </div>
+
+            <div class="reveal glass rounded-2xl p-5 border border-amber-400/20">
+                <h3 class="text-sm font-black uppercase tracking-wider mb-2 flex items-center gap-2 text-white">
+                    <i class="fa-solid fa-circle-exclamation text-brand-gold"></i> Before you leave
+                </h3>
+                <ul class="space-y-2.5 text-xs text-slate-200 leading-relaxed">
+                    <li><b class="text-white">Parc Omega is booked</b> for Christmas Day, Dec 25, at 9:30 AM. A late arrival can be charged the price difference, so leave Montreal by about 7:15 AM. <a class="underline decoration-dotted underline-offset-2 text-brand-ice font-bold" href="https://www.parcomega.ca/" target="_blank" rel="noopener">parcomega.ca</a></li>
+                    <li><b class="text-white">Biodome on Saturday:</b> if you go, reserve timed tickets online before you leave, including the free tickets for ages 0 to 4. Adults CAD 25.50, family ticket CAD 68. <a class="underline decoration-dotted underline-offset-2 text-brand-ice font-bold" href="https://espacepourlavie.ca/horaires/2026-W52" target="_blank" rel="noopener">Week 52 hours</a></li>
+                </ul>
+            </div>
+
+            <div class="reveal glass rounded-2xl p-5">
+                <h3 class="text-sm font-black uppercase tracking-wider mb-1 flex items-center gap-2 text-white">
+                    <i class="fa-solid fa-bed text-brand-ice"></i> Where we stay
+                </h3>
+                <p class="text-[10px] text-slate-400 mb-4">All three are booked. Ticket prices on this page are in Canadian dollars. Hotel rates are not listed here.</p>
+                <div class="space-y-3">
+                    <div class="bg-slate-800/50 rounded-2xl p-4 border border-white/10">
+                        <div class="flex items-start justify-between gap-2">
+                            <p class="text-xs font-bold text-white">Thu Dec 24 to Sat Dec 26</p>
+                            <span class="text-[9px] font-black uppercase tracking-wider bg-emerald-500/15 text-emerald-400 px-2 py-0.5 rounded-full border border-emerald-500/30 whitespace-nowrap"><i class="fa-solid fa-check"></i> Booked</span>
+                        </div>
+                        <p class="text-sm font-black text-white mt-1"><a class="underline decoration-dotted underline-offset-2 text-brand-ice" href="https://www.hilton.com/en/hotels/yulsmup-hotel-railwayparc-montreal/hotel-info/" target="_blank" rel="noopener">Hotel Railwayparc Montreal</a></p>
+                        <p class="text-[11px] text-slate-300 mt-1">Tapestry Collection by Hilton, 6645 Rue Saint-Jacques. Check-in 3 PM, check-out noon. Free parking and EV charging. Breakfast costs extra.</p>
+                    </div>
+                    <div class="bg-slate-800/50 rounded-2xl p-4 border border-white/10">
+                        <div class="flex items-start justify-between gap-2">
+                            <p class="text-xs font-bold text-white">Sat Dec 26 to Sun Dec 27</p>
+                            <span class="text-[9px] font-black uppercase tracking-wider bg-emerald-500/15 text-emerald-400 px-2 py-0.5 rounded-full border border-emerald-500/30 whitespace-nowrap"><i class="fa-solid fa-check"></i> Booked</span>
+                        </div>
+                        <p class="text-sm font-black text-white mt-1"><a class="underline decoration-dotted underline-offset-2 text-brand-ice" href="https://www.hilton.com/en/hotels/yqbqcdt-doubletree-quebec-resort/" target="_blank" rel="noopener">DoubleTree by Hilton Quebec Resort</a></p>
+                        <p class="text-[11px] text-slate-300 mt-1">7900 rue du Marigot, Quebec City. Check-in 4 PM, check-out noon. Free parking and EV charging. Old Quebec is about 20 minutes away.</p>
+                    </div>
+                    <div class="bg-slate-800/50 rounded-2xl p-4 border border-white/10">
+                        <div class="flex items-start justify-between gap-2">
+                            <p class="text-xs font-bold text-white">Sun Dec 27 to Mon Dec 28</p>
+                            <span class="text-[9px] font-black uppercase tracking-wider bg-emerald-500/15 text-emerald-400 px-2 py-0.5 rounded-full border border-emerald-500/30 whitespace-nowrap"><i class="fa-solid fa-check"></i> Booked</span>
+                        </div>
+                        <p class="text-sm font-black text-white mt-1"><a class="underline decoration-dotted underline-offset-2 text-brand-ice" href="https://www.marriott.com/en-us/hotels/yulrl-residence-inn-laval-montreal/overview/" target="_blank" rel="noopener">Residence Inn by Marriott Laval</a></p>
+                        <p class="text-[11px] text-slate-300 mt-1">2035 Autoroute des Laurentides, Laval. On a Marriott free night. Free parking. EV charging is on site, subject to availability. No pool. Free hot breakfast runs Monday to Friday 6:30 to 9:30 AM, and Saturday and Sunday 7:00 to 10:00 AM, per the hotel page.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="reveal glass rounded-2xl p-5">
+                <h3 class="text-sm font-black uppercase tracking-wider mb-1 flex items-center gap-2 text-white">
+                    <i class="fa-solid fa-calendar-days text-brand-gold"></i> Where we sleep, night by night
+                </h3>
+                <p class="text-[10px] text-slate-400 mb-4">Bars run from check-in to check-out. Monday Dec 28 is the drive home, with no hotel at the end of it. Tap a highlighted day to jump to that card.</p>
+                <div id="stay-calendar" class="text-slate-100"></div>
+                <div id="stay-legend" class="mt-4 pt-4 border-t border-white/10 grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-2.5"></div>
+            </div>
+
+            <div id="itinerary-feed" class="space-y-6 md:space-y-10"></div>
+
+            <div class="reveal glass rounded-2xl p-5 md:p-6">
+                <h3 class="text-sm font-black uppercase tracking-wider mb-1 flex items-center gap-2 text-white">
+                    <i class="fa-solid fa-clock text-brand-gold"></i> Holiday hours
+                </h3>
+                <p class="text-[10px] text-slate-400 mb-4">Thu Dec 24, Fri Dec 25, Sat Dec 26 and Sun Dec 27. Read from the linked pages on Dec 16, 2026. Check again the day before if a plan depends on the last hour.</p>
+                <div id="holiday-hours"></div>
+                <ul class="mt-4 pt-4 border-t border-white/10 space-y-2 text-[11px] text-slate-300 leading-relaxed">
+                    <li>Jardins de lumière ran Sept 3 to Nov 1, so that season is over.</li>
+                    <li>Hôtel de Glace says tours open around late December, weather permitting, and has not posted an exact date.</li>
+                    <li>The Quebec City German Christmas Market ended Dec 23. <a class="underline decoration-dotted text-brand-ice font-bold" href="https://www.mnaq.ca/en/schedule/" target="_blank" rel="noopener">Schedule</a></li>
+                    <li>Atwater Village de Noël is open only 11 AM to 3 PM on Dec 24, then its season ends.</li>
+                    <li>Closed on Christmas Day, beyond the table: Insectarium, Botanical Garden, Planetarium, Biosphere, and the Mont-Royal tubing hill. The Biodome is closed that day too.</li>
+                </ul>
+            </div>
+
+            <div class="reveal glass rounded-2xl p-5 md:p-6">
+                <h3 class="text-sm font-black uppercase tracking-wider mb-3 flex items-center gap-2 text-white">
+                    <i class="fa-solid fa-bolt text-brand-ice"></i> EV charging stops
+                </h3>
+                <p class="text-xs text-slate-300 leading-relaxed mb-4">Tesla Superchargers, from <a class="underline decoration-dotted text-brand-ice font-bold" href="https://supercharge.info/" target="_blank" rel="noopener">supercharge.info</a>, checked Dec 16, 2026. Each hotel also has EV charging. At the Residence Inn that is subject to availability.</p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div class="bg-slate-800/50 rounded-2xl p-4 border border-white/10">
+                        <p class="text-[10px] uppercase tracking-wider font-black text-brand-gold">Thu Dec 24 · Ajax to Montreal</p>
+                        <p class="text-xs text-slate-200 mt-1 leading-relaxed">About 490 km, roughly 6 hours plus stops. Kingston (Dalton Ave or Hwy 15) and Cornwall (805 Brookdale Ave). Lunch at the same stop.</p>
+                    </div>
+                    <div class="bg-slate-800/50 rounded-2xl p-4 border border-white/10">
+                        <p class="text-[10px] uppercase tracking-wider font-black text-brand-gold">Sat Dec 26 · Montreal to Quebec City</p>
+                        <p class="text-xs text-slate-200 mt-1 leading-relaxed">About 275 km, roughly 3 hr 35 min. Drummondville (Bd Saint-Joseph) or Saint-Germain-de-Grantham.</p>
+                    </div>
+                    <div class="bg-slate-800/50 rounded-2xl p-4 border border-white/10">
+                        <p class="text-[10px] uppercase tracking-wider font-black text-brand-gold">Sun Dec 27 · Quebec City to Laval</p>
+                        <p class="text-xs text-slate-200 mt-1 leading-relaxed">About 280 km, roughly 3 hr 35 min. Drummondville, Saint-Germain-de-Grantham, or Laval (Ave du Cosmodome).</p>
+                    </div>
+                    <div class="bg-slate-800/50 rounded-2xl p-4 border border-white/10">
+                        <p class="text-[10px] uppercase tracking-wider font-black text-brand-gold">Mon Dec 28 · Laval to Ajax</p>
+                        <p class="text-xs text-slate-200 mt-1 leading-relaxed">About 500 km, roughly 5 hr 50 min plus stops. Charge in Cornwall, then Kingston. Kingston is also lunch and a short walk downtown.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="reveal">
+                <div class="bg-gradient-to-br from-sky-950/80 to-brand-surface border border-sky-500/25 rounded-[2rem] p-6 md:p-8 shadow-card relative overflow-hidden">
+                    <h2 class="text-xl font-black text-white flex items-center gap-2 mb-4">
+                        <span>❄️</span> Cold, naps and backups
+                    </h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="glass rounded-2xl p-5">
+                            <h3 class="text-sm font-black text-cyan-200 mb-3">If it is too cold to stay outside</h3>
+                            <ul class="space-y-2.5 text-xs text-slate-200 leading-relaxed">
+                                <li><b>Biodome</b>, Sat Dec 26, if the tickets are reserved.</li>
+                                <li><b>Aquarium du Québec</b>, Sun Dec 27 morning. Tickets are sold on site only.</li>
+                                <li><b>Cosmodome</b> in Laval, Mon Dec 28 morning. It closes at 5 PM, which is why Monday is easier than Sunday evening.</li>
+                                <li><b>Parc Omega</b> is a 15 km drive-through, so Christmas Day stays in the car. There are walking areas if you want to get out. Bears hibernate in winter.</li>
+                            </ul>
+                        </div>
+                        <div class="glass rounded-2xl p-5">
+                            <h3 class="text-sm font-black text-emerald-300 mb-3">With a 4-year-old and a 1-year-old</h3>
+                            <ul class="space-y-2.5 text-xs text-slate-200 leading-relaxed">
+                                <li>Keep outdoor walks to about an hour.</li>
+                                <li>The 1-year-old naps in the car. Thursday the nap is the morning departure. Friday, Saturday and Sunday, put the drive after lunch.</li>
+                                <li>Petit-Champlain has cobblestones and steps. A baby carrier is easier there than a stroller.</li>
+                                <li>Dufferin toboggan: kids under 10 ride with an adult. Under 3 is free. CAD 5 a ride, tax included.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="reveal">
+                <div class="bg-gradient-to-br from-red-950/70 to-brand-surface border border-red-500/25 rounded-[2rem] p-6 md:p-8 shadow-card">
+                    <h2 class="text-xl font-black text-white flex items-center justify-between gap-2 mb-1">
+                        <span class="flex items-center gap-2">Still to reserve</span>
+                        <span class="relative w-11 h-11 flex-shrink-0" title="Booking progress">
+                            <svg viewBox="0 0 36 36" class="w-11 h-11 -rotate-90">
+                                <circle cx="18" cy="18" r="15.5" fill="none" stroke="currentColor" stroke-opacity="0.15" stroke-width="3.5"></circle>
+                                <circle id="ring-fg" cx="18" cy="18" r="15.5" fill="none" stroke="#22d3ee" stroke-width="3.5" stroke-linecap="round" pathLength="100" stroke-dasharray="0, 100" style="transition: stroke-dasharray .6s ease"></circle>
+                            </svg>
+                            <span id="ring-label" class="absolute inset-0 flex items-center justify-center text-[9px] font-black tabular-nums">0/0</span>
+                        </span>
+                    </h2>
+                    <p class="text-xs text-emerald-300 font-bold mb-1.5">Hotels are booked. Railwayparc Dec 24 to 26, DoubleTree Quebec Dec 26 to 27, Residence Inn Laval Dec 27 to 28.</p>
+                    <p class="text-xs text-emerald-300 font-bold mb-5">Parc Omega is booked for Fri Dec 25 at 9:30 AM.</p>
+                    <div class="space-y-3">
+                        <label class="flex items-start gap-3 cursor-pointer">
+                            <input type="checkbox" data-key="biodome" class="book-check mt-1 w-4 h-4 rounded bg-slate-900 border-slate-600 text-cyan-400 focus:ring-cyan-400 cursor-pointer">
+                            <span class="text-xs text-red-100/90 leading-relaxed"><b>Biodome, Sat Dec 26, aimed at 9:00 AM.</b> Open 9 AM to 5 PM that day. Reserve timed tickets, including the free ones for ages 0 to 4. Adults CAD 25.50. Family ticket CAD 68. <a class="underline decoration-dotted text-brand-ice font-bold" href="https://espacepourlavie.ca/horaires/2026-W52" target="_blank" rel="noopener">Hours and tickets</a></span>
+                        </label>
+                    </div>
+                    <p class="mt-4 pt-3 border-t border-red-500/20 text-[10px] text-red-200/50">The Aquarium sells tickets on site only, so it is not on this list. The Cosmodome can be paid on the morning you go. Checkboxes save on this device.</p>
+                </div>
+            </div>
+
+            <div class="text-center py-6 opacity-70 reveal">
+                <p class="text-[10px] text-slate-400 leading-relaxed max-w-lg mx-auto">Photos: <a class="underline decoration-dotted text-brand-ice" href="https://www.pexels.com/photo/le-chateau-frontenac-in-quebec-city-quebec-at-winter-13926491/" target="_blank" rel="noopener">Château Frontenac in winter, Quebec City</a>, Akshay Sawant on Pexels. <a class="underline decoration-dotted text-brand-ice" href="https://www.pexels.com/photo/city-street-decorated-with-christmas-lights-19373236/" target="_blank" rel="noopener">Snowy Montreal street with holiday lights</a>, Allen Boguslavsky on Pexels.</p>
+                <p class="text-[10px] text-slate-500 mt-2">Hours, closures and ticket prices checked Dec 16, 2026. Residence Inn breakfast hours read from the hotel page on Dec 17, 2026.</p>
+                <span class="text-2xl block mt-8">🏡</span>
+                <p class="text-xs font-bold uppercase tracking-widest mt-2 text-slate-400">Home in Ajax, Monday about 6:30 PM</p>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const LINK = 'underline decoration-dotted underline-offset-2 text-brand-ice font-bold';
+        const ext = (href, label) => `<a class="${LINK}" href="${href}" target="_blank" rel="noopener">${label}</a>`;
+        const mapsUrl = points => 'https://www.google.com/maps/dir/' + points.map(p => encodeURIComponent(p)).join('/');
+        const IMG = {
+            quebec: 'https://images.pexels.com/photos/13926491/pexels-photo-13926491.jpeg?auto=compress&cs=tinysrgb&w=1400',
+            montreal: 'https://images.pexels.com/photos/19373236/pexels-photo-19373236.jpeg?auto=compress&cs=tinysrgb&w=1400'
+        };
+
+        const days = [
+            {
+                id: 'day1', day: 'Day 1', date: 'Thursday, Dec 24', from: '2026-12-24', to: '2026-12-24',
+                route: 'Ajax to Montreal', drive: '~6 hr plus stops',
+                image: IMG.montreal, imageAlt: 'Snowy Montreal street with holiday lights',
+                color: '#22d3ee',
+                activities: [
+                    { text: `About 490 km. ${ext(mapsUrl(['Ajax, ON', 'Kingston, ON', '805 Brookdale Ave, Cornwall, ON', '6645 Rue Saint-Jacques, Montreal, QC']), 'Open the drive in Google Maps')}. The pins are matched by name, so check each one before you set off.` },
+                    { text: '7:30 AM: Leave Ajax. The 1-year-old naps in the car.', badge: 'Nap in the car', badgeType: 'nap' },
+                    { text: 'Midday: charge and eat in Kingston (Dalton Ave or Hwy 15) or Cornwall (805 Brookdale Ave).', badge: 'Supercharger', badgeType: 'charge' },
+                    { text: '3:00 PM: Check in at Hotel Railwayparc.' },
+                    { text: `By 5:00 PM: ${ext('https://noelmontreal.ca/grandmarchedenoel/', 'Grand Marché de Noël de Montréal')}, Place des Festivals, 1499 Rue Jeanne-Mance. Open 11 AM to 7 PM on Dec 24, and it closes at 7 that day. Free entry, artisan chalets, and the show Noël à Montréal.`, badge: 'Free entry', badgeType: 'free' },
+                    { text: `Evening: ${ext('https://www.quartierdesspectacles.com/fr/lieu/la-patinoire-de-lesplanade-tranquille', 'Esplanade Tranquille')} skating rink, next to the market. Free admission, 9 AM to 11 PM daily from Dec 11 to Jan 2. Skate rental costs extra.` },
+                    { text: 'Atwater Village de Noël is only open 11 AM to 3 PM today, then its season ends. Skip it if you are still on the highway at lunch.', badge: 'Closes 3 PM', badgeType: 'closed' }
+                ],
+                hotel: {
+                    name: 'Hotel Railwayparc Montreal',
+                    href: 'https://www.hilton.com/en/hotels/yulsmup-hotel-railwayparc-montreal/hotel-info/',
+                    confirmed: true,
+                    address: '6645 Rue Saint-Jacques',
+                    room: 'Check-in 3 PM. Check-out noon on Dec 26. Free parking and EV charging.',
+                    note: 'Breakfast costs extra, which matters tomorrow morning.'
+                }
+            },
+            {
+                id: 'day2', day: 'Day 2', date: 'Friday, Dec 25', from: '2026-12-25', to: '2026-12-25',
+                route: 'Christmas Day, Parc Omega', drive: '~1 hr 50 min each way',
+                image: IMG.quebec, imageAlt: 'Chateau Frontenac and Old Quebec in winter',
+                color: '#facc15', glow: true,
+                activities: [
+                    { text: `Montreal to Montebello is about 130 km each way. ${ext(mapsUrl(['6645 Rue Saint-Jacques, Montreal, QC', 'Parc Omega, Montebello, QC', '6645 Rue Saint-Jacques, Montreal, QC']), 'Hotel to Parc Omega and back')}.` },
+                    { text: '7:15 AM: Leave the hotel. Railwayparc breakfast costs extra, so do not count on a slow morning in the restaurant. A late arrival at Parc Omega can be charged the price difference.', badge: 'Booked 9:30 AM', badgeType: 'booked' },
+                    { text: `9:30 AM: ${ext('https://www.parcomega.ca/', 'Parc Omega')}, booked. The wildlife trail is 15 km and you stay in the car, which keeps both kids warm. There are walking areas if you get out. Bears hibernate in winter.` },
+                    { text: '12:30 PM: Drive back to Montreal. This is the 1-year-old\'s nap.', badge: 'Nap in the car', badgeType: 'nap' },
+                    { text: '2:30 PM: Nap and quiet time at the hotel.' },
+                    { text: `4:30 PM: Grand Marché de Noël, open 11 AM to 7 PM on Christmas Day. The Esplanade Tranquille rink is open 9 AM to 11 PM.` },
+                    { text: 'Closed today: Biodome, Insectarium, Botanical Garden, Planetarium, Biosphere, and the Mont-Royal tubing hill.', badge: 'Christmas closures', badgeType: 'closed' }
+                ],
+                hotel: {
+                    name: 'Hotel Railwayparc Montreal',
+                    href: 'https://www.hilton.com/en/hotels/yulsmup-hotel-railwayparc-montreal/hotel-info/',
+                    confirmed: true,
+                    address: '6645 Rue Saint-Jacques',
+                    room: 'Second night. Check-out noon tomorrow.',
+                    note: 'Same room. Free parking and EV charging.'
+                }
+            },
+            {
+                id: 'day3', day: 'Day 3', date: 'Saturday, Dec 26', from: '2026-12-26', to: '2026-12-26',
+                route: 'Montreal to Quebec City', drive: '~3 hr 35 min',
+                image: IMG.quebec, imageAlt: 'Chateau Frontenac and Old Quebec in winter',
+                color: '#fb7185', glow: true,
+                activities: [
+                    { text: `About 275 km after the Biodome. ${ext(mapsUrl(['Biodome, Montreal, QC', '6645 Rue Saint-Jacques, Montreal, QC', '7900 rue du Marigot, Quebec City, QC']), 'Biodome, then the hotel, then Quebec City')}. Check the pins before you leave.` },
+                    { text: `9:00 AM: ${ext('https://espacepourlavie.ca/horaires/2026-W52', 'Biodome')}. Open 9 AM to 5 PM. Adults CAD 25.50. Ages 0 to 4 are free, and they still need a reserved free ticket. Family ticket CAD 68.`, badge: 'Reserve tickets', badgeType: 'book' },
+                    { text: '11:30 AM: Back to the hotel. Check out by noon.' },
+                    { text: '12:15 PM: Drive to Quebec City. Lunch and a charge on the way, at Drummondville (Bd Saint-Joseph) or Saint-Germain-de-Grantham. The 1-year-old naps in the car.', badge: 'Supercharger', badgeType: 'charge' },
+                    { text: '4:00 PM: Check in at the DoubleTree Quebec Resort, 7900 rue du Marigot.' },
+                    { text: `Evening: Old Quebec and ${ext('https://www.quartierpetitchamplain.com/4-activites-feeriques-le-temps-des-fetes-au-petit-champlain/', 'Petit-Champlain')}, about 20 minutes from the resort. The streets are lit, there is a giant tree at Place Royale, and carols run on some holiday dates. Cobblestones and steps, so use the carrier.`, badge: 'Carrier easier', badgeType: 'note' },
+                    { text: `Evening: ${ext('https://au1884.ca/schedule/', 'Dufferin Terrace toboggan')}. Saturday hours are 9:30 AM to 10 PM. CAD 5 a ride, tax included. Under 3 is free. Kids under 10 ride with an adult.` },
+                    { text: 'The Quebec City German Christmas Market ended Dec 23, so it is not a stop tonight.', badge: 'Season over', badgeType: 'closed' }
+                ],
+                hotel: {
+                    name: 'DoubleTree by Hilton Quebec Resort',
+                    href: 'https://www.hilton.com/en/hotels/yqbqcdt-doubletree-quebec-resort/',
+                    confirmed: true,
+                    address: '7900 rue du Marigot, Quebec City',
+                    room: 'Check-in 4 PM, check-out noon. Free parking and EV charging.',
+                    note: 'One night.'
+                }
+            },
+            {
+                id: 'day4', day: 'Day 4', date: 'Sunday, Dec 27', from: '2026-12-27', to: '2026-12-27',
+                route: 'Quebec City to Laval', drive: '~3 hr 35 min',
+                image: IMG.montreal, imageAlt: 'Snowy Montreal street with holiday lights',
+                color: '#34d399',
+                activities: [
+                    { text: '9:30 AM: Pick one. The toboggan on Dufferin Terrace runs 9:30 AM to 10 PM today (CAD 5 a ride, tax included, under 3 free, under 10 with an adult). Or the Aquarium du Québec, open 9 AM to 4 PM with last entry at 2:30 PM. A family ticket is CAD 100.50 plus tax. Ages 2 and under are free. Tickets are sold on site only.', badge: 'Choose one', badgeType: 'note' },
+                    { text: `${ext('https://www.sepaq.com/fr/destinations/aquarium-quebec/planifier', 'Aquarium du Québec')}. ${ext(mapsUrl(['7900 rue du Marigot, Quebec City, QC', 'Aquarium du Quebec, Quebec City, QC', '2035 Autoroute des Laurentides, Laval, QC']), 'Resort to the Aquarium, then Laval')}. The toboggan is in Old Quebec, about 20 minutes from the resort, if you pick that instead.` },
+                    { text: '12:00 PM: Check out, then drive to Laval. About 280 km, roughly 3 hr 35 min. Charge at Drummondville, Saint-Germain-de-Grantham, or Laval (Ave du Cosmodome). Nap after lunch.', badge: 'Nap in the car', badgeType: 'nap' },
+                    { text: '3:45 PM: Check in at Residence Inn Laval.' },
+                    { text: `After dark: ${ext('https://centropolis.ca/evenements/destination-voie-lactee-oeuvre-numerique-scintillante', 'Destination Voie lactée')} at Centropolis. A free light installation, seven lit towers on Place Centrale, every evening from Dec 4 through the winter. About 5 minutes from the hotel.`, badge: 'Free', badgeType: 'free' },
+                    { text: 'The Cosmodome closes at 5 PM, so leave it for Monday morning rather than rushing it in after check-in.', badge: 'Tomorrow', badgeType: 'note' }
+                ],
+                hotel: {
+                    name: 'Residence Inn by Marriott Laval',
+                    href: 'https://www.marriott.com/en-us/hotels/yulrl-residence-inn-laval-montreal/overview/',
+                    confirmed: true,
+                    address: '2035 Autoroute des Laurentides, Laval',
+                    room: 'Marriott free night. Free parking. EV charging, subject to availability. No pool.',
+                    note: 'Free hot breakfast: Monday to Friday 6:30 to 9:30 AM, Saturday and Sunday 7:00 to 10:00 AM.'
+                }
+            },
+            {
+                id: 'day5', day: 'Day 5', date: 'Monday, Dec 28', from: '2026-12-28', to: '2026-12-28',
+                route: 'Laval to Ajax', drive: '~5 hr 50 min plus stops',
+                image: IMG.montreal, imageAlt: 'Snowy street with holiday lights',
+                color: '#94a3b8',
+                activities: [
+                    { text: `About 500 km. ${ext(mapsUrl(['2035 Autoroute des Laurentides, Laval, QC', 'Cosmodome, Laval, QC', 'Kingston, ON', 'Ajax, ON']), 'Laval to the Cosmodome, Kingston, then Ajax')}.` },
+                    { text: '7:30 AM: Free hot breakfast at the Residence Inn. Weekday breakfast is listed as 6:30 to 9:30 AM, so 7:30 is inside that window.' },
+                    { text: `10:00 AM: ${ext('https://cosmodome.org/tarifs-et-horaires/', 'Cosmodome')}, about 5 minutes away. Open 10 AM to 5 PM. Closed only Dec 24, 25, 31 and Jan 1, so today is open. Exhibition CAD 12 per adult plus tax. Ages 6 and under free. Family ticket CAD 30 plus tax.` },
+                    { text: '11:30 AM: Leave Laval.' },
+                    { text: 'Charge in Cornwall, then Kingston.', badge: 'Supercharger', badgeType: 'charge' },
+                    { text: '3:00 PM: Kingston. Lunch, charge, and a short walk downtown. About 3 hr 30 min from Laval, then about 2 hr 35 min on to Ajax.' },
+                    { text: '6:30 PM: Home in Ajax.' }
+                ],
+                hotel: null
+            }
+        ];
+
+        const HOURS = [
+            { name: 'Grand Marché de Noël', href: 'https://noelmontreal.ca/grandmarchedenoel/', d: ['11 AM to 7 PM', '11 AM to 7 PM', '11 AM to 10 PM', '11 AM to 8 PM'] },
+            { name: 'Atwater Village de Noël', d: ['11 AM to 3 PM', 'Season over', 'Season over', 'Season over'] },
+            { name: 'Biodome', href: 'https://espacepourlavie.ca/horaires/2026-W52', d: ['Closed', 'Closed', '9 AM to 5 PM', '9 AM to 5 PM'] },
+            { name: 'Montreal Science Centre', note: 'Closed all four days. Labour dispute since Nov 22.', d: ['Closed', 'Closed', 'Closed', 'Closed'] },
+            { name: 'German Christmas Market, Quebec', href: 'https://www.mnaq.ca/en/schedule/', d: ['Season over', 'Season over', 'Season over', 'Season over'] },
+            { name: 'Dufferin toboggan slide', href: 'https://au1884.ca/schedule/', d: ['9:30 AM to 4 PM', 'Noon to 5 PM', '9:30 AM to 10 PM', '9:30 AM to 10 PM'] },
+            { name: 'Valcartier Winter Playground', href: 'https://www.valcartier.com/en/plan-your-visit/hours-and-calendar/', note: 'Not on the driving plan. Hours kept here in case the day changes.', d: ['10 AM to 7 PM', '10 AM to 7 PM', '10 AM to 8 PM', '10 AM to 8 PM'] },
+            { name: 'Cosmodome', href: 'https://cosmodome.org/tarifs-et-horaires/', d: ['Closed', 'Closed', '10 AM to 5 PM', '10 AM to 5 PM'] }
+        ];
+        const HOUR_DAYS = ['Thu 24', 'Fri 25', 'Sat 26', 'Sun 27'];
+
+        function renderFeed() {
+            const container = document.getElementById('itinerary-feed');
+            const badgeCls = {
+                nap: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
+                charge: 'bg-cyan-500/15 text-cyan-200 border-cyan-400/30',
+                booked: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+                book: 'bg-amber-500/15 text-amber-200 border-amber-400/30',
+                closed: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
+                free: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+                note: 'bg-violet-500/15 text-violet-200 border-violet-400/30'
+            };
+            container.innerHTML = days.map(d => {
+                const acts = d.activities.map(a => `
+                    <div class="relative">
+                        <span class="absolute -left-[30px] top-1.5 w-2.5 h-2.5 rounded-full" style="background:${d.color};box-shadow:0 0 0 4px ${d.color}26"></span>
+                        <p class="text-xs text-slate-100/90 leading-relaxed font-medium">${a.text}
+                            ${a.badge ? `<span class="inline-block align-middle ml-1 text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full border ${badgeCls[a.badgeType] || ''}">${a.badge}</span>` : ''}
+                        </p>
+                    </div>`).join('');
+                const hotelHtml = d.hotel ? `
+                    <div class="mt-5 flex items-start gap-3.5 bg-slate-800/70 rounded-2xl p-4 border border-white/10">
+                        <div class="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 border" style="background:${d.color}1a;border-color:${d.color}4d">
+                            <i class="fa-solid fa-bed text-sm" style="color:${d.color}"></i>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center justify-between gap-2">
+                                <p class="text-xs font-bold text-white">${d.hotel.href ? `<a class="${LINK}" href="${d.hotel.href}" target="_blank" rel="noopener">${d.hotel.name}</a>` : d.hotel.name}</p>
+                                ${d.hotel.confirmed ? '<span class="text-[9px] font-black uppercase tracking-wider bg-emerald-500/15 text-emerald-400 px-2 py-0.5 rounded-full border border-emerald-500/30 whitespace-nowrap flex-shrink-0"><i class="fa-solid fa-check"></i> Confirmed</span>' : ''}
+                            </div>
+                            <p class="text-[10px] text-slate-400">${d.hotel.address}</p>
+                            <p class="text-[10px] text-slate-400">${d.hotel.room}</p>
+                            ${d.hotel.note ? `<p class="text-[10px] text-slate-300 mt-1.5">${d.hotel.note}</p>` : ''}
+                        </div>
+                    </div>` : `
+                    <div class="mt-5 flex items-center gap-3 bg-slate-800/40 rounded-2xl p-4 border border-white/10 justify-center">
+                        <span class="text-lg">🏡</span>
+                        <p class="text-xs font-bold text-slate-300">Home in Ajax, no hotel tonight</p>
+                    </div>`;
+                return `
+                    <div data-from="${d.from}" data-to="${d.to}" class="snap-start scroll-mt-4 group itinerary-card reveal-3d tilt-wrap ${d.glow ? 'glow-card' : ''}">
+                        <div class="tilt-card bg-brand-surface rounded-[2rem] overflow-hidden shadow-card group-hover:shadow-card-hover transition-all duration-500 border border-white/10">
+                            <div class="relative w-full h-48 md:h-56 overflow-hidden">
+                                <img src="${d.image}" alt="${d.imageAlt || d.route}" loading="lazy" class="card-img absolute inset-0 w-full h-full object-cover brightness-[.8] group-hover:brightness-95 transition-[filter] duration-700">
+                                <div class="absolute inset-0 bg-gradient-to-t from-brand-surface via-transparent to-black/30"></div>
+                                <div class="absolute top-4 left-4">
+                                    <span class="bg-white/15 backdrop-blur-md text-white text-[10px] uppercase font-black px-3 py-1.5 rounded-full border border-white/25">${d.day}</span>
+                                </div>
+                                <div data-weather="${d.id}" class="hidden absolute top-4 right-4 z-10 text-[11px] font-bold text-white bg-black/40 backdrop-blur-md px-2.5 py-1.5 rounded-full border border-white/20"></div>
+                                <div class="absolute bottom-0 left-0 w-full p-5">
+                                    <p class="text-white/80 text-[10px] font-black uppercase tracking-[0.2em] mb-1">${d.date} · <span style="color:${d.color}">${d.drive}</span></p>
+                                    <h3 class="text-2xl font-black text-white drop-shadow-lg leading-tight">${d.route}</h3>
+                                </div>
+                            </div>
+                            <div class="p-5 md:p-6">
+                                <div class="relative ml-1 pl-6 border-l border-dashed border-slate-600 space-y-3.5">${acts}</div>
+                                ${hotelHtml}
+                            </div>
+                        </div>
+                    </div>`;
+            }).join('');
+        }
+
+        function renderHours() {
+            const mount = document.getElementById('holiday-hours');
+            const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+            const shut = s => /closed|season over/i.test(s);
+            const cell = s => `<span class="${shut(s) ? 'hrs-shut' : ''}">${esc(s)}</span>`;
+            const name = h => h.href ? `<a class="${LINK}" href="${h.href}" target="_blank" rel="noopener">${esc(h.name)}</a>` : esc(h.name);
+            let table = '<div class="hidden md:block"><table class="hrs-table"><thead><tr><th>Place</th>';
+            HOUR_DAYS.forEach(d => { table += '<th>' + d + '</th>'; });
+            table += '</tr></thead><tbody>';
+            HOURS.forEach(h => {
+                table += '<tr><td class="font-bold">' + name(h) +
+                    (h.note ? '<span class="block font-medium text-[10px] opacity-55 mt-0.5">' + esc(h.note) + '</span>' : '') +
+                    '</td>' + h.d.map(v => '<td>' + cell(v) + '</td>').join('') + '</tr>';
+            });
+            table += '</tbody></table></div>';
+            let cards = '<div class="md:hidden">';
+            HOURS.forEach(h => {
+                cards += '<div class="hrs-card py-3"><p class="text-[13px] font-black leading-snug">' + name(h) + '</p>' +
+                    (h.note ? '<p class="text-[10px] opacity-55 mt-0.5">' + esc(h.note) + '</p>' : '') +
+                    '<div class="grid grid-cols-2 gap-x-3 gap-y-1.5 mt-2">';
+                h.d.forEach((v, i) => {
+                    cards += '<div><p class="text-[9px] uppercase tracking-wider font-black opacity-45">' + HOUR_DAYS[i] + '</p><p class="text-[12px] font-semibold">' + cell(v) + '</p></div>';
+                });
+                cards += '</div></div>';
+            });
+            cards += '</div>';
+            mount.innerHTML = table + cards;
+        }
+
+        function startSnow() {
+            const canvas = document.getElementById('snow-canvas');
+            if (!canvas || reduceMotion) { if (canvas) canvas.remove(); return; }
+            const ctx = canvas.getContext('2d');
+            let W, H, flakes = [];
+            const BASE = 70;
+            const resize = () => { W = canvas.width = innerWidth; H = canvas.height = innerHeight; };
+            resize();
+            addEventListener('resize', resize);
+            const spawn = () => ({
+                x: Math.random() * W, y: -8,
+                r: 0.8 + Math.random() * 2.2,
+                vy: 0.4 + Math.random() * 1.1,
+                drift: 0.3 + Math.random() * 0.7,
+                phase: Math.random() * Math.PI * 2
+            });
+            for (let i = 0; i < BASE; i++) flakes.push({ ...spawn(), y: Math.random() * H });
+            let t = 0;
+            const frame = () => {
+                requestAnimationFrame(frame);
+                if (document.hidden) return;
+                t += 0.01;
+                ctx.clearRect(0, 0, W, H);
+                ctx.fillStyle = 'rgba(255,255,255,0.75)';
+                flakes.forEach(f => {
+                    f.y += f.vy;
+                    f.x += Math.sin(t + f.phase) * f.drift;
+                    if (f.y > H + 8) Object.assign(f, spawn());
+                    ctx.globalAlpha = 0.35 + (f.r / 3) * 0.5;
+                    ctx.beginPath();
+                    ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+                ctx.globalAlpha = 1;
+            };
+            frame();
+        }
+
+        function startCountdown() {
+            const target = new Date('2026-12-24T07:30:00-05:00').getTime();
+            const el = document.getElementById('countdown');
+            const pad = n => String(n).padStart(2, '0');
+            const tick = () => {
+                const diff = target - Date.now();
+                if (diff <= 0) { el.textContent = 'On the road'; return; }
+                const d = Math.floor(diff / 86400000);
+                const h = Math.floor(diff / 3600000) % 24;
+                const m = Math.floor(diff / 60000) % 60;
+                const s = Math.floor(diff / 1000) % 60;
+                el.textContent = `${d}d ${pad(h)}h ${pad(m)}m ${pad(s)}s`;
+            };
+            tick();
+            setInterval(tick, 1000);
+        }
+
+        function updateRing() {
+            const boxes = [...document.querySelectorAll('.book-check')];
+            const fg = document.getElementById('ring-fg');
+            const label = document.getElementById('ring-label');
+            if (!fg || !label || !boxes.length) return;
+            const done = boxes.filter(b => b.checked).length;
+            fg.setAttribute('stroke-dasharray', `${(done / boxes.length) * 100}, 100`);
+            label.textContent = `${done}/${boxes.length}`;
+        }
+        function setupBookingChecklist() {
+            document.querySelectorAll('.book-check').forEach(cb => {
+                const key = 'xmas26-book-' + cb.dataset.key;
+                try {
+                    cb.checked = localStorage.getItem(key) === '1';
+                    cb.addEventListener('change', () => {
+                        try { localStorage.setItem(key, cb.checked ? '1' : '0'); } catch (e) {}
+                        updateRing();
+                    });
+                } catch (e) { cb.addEventListener('change', updateRing); }
+            });
+            updateRing();
+        }
+
+        async function loadWeather() {
+            try {
+                const coords = {
+                    day1: [45.456, -73.629],
+                    day2: [45.65, -74.94],
+                    day3: [46.812, -71.205],
+                    day4: [45.568, -73.740],
+                    day5: [44.231, -76.486]
+                };
+                const ids = Object.keys(coords);
+                const lats = ids.map(i => coords[i][0]).join(',');
+                const lngs = ids.map(i => coords[i][1]).join(',');
+                const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lngs}&current=temperature_2m,weather_code`);
+                if (!res.ok) return;
+                const json = await res.json();
+                const results = Array.isArray(json) ? json : [json];
+                const icon = c => c === 0 ? '☀️' : c <= 2 ? '🌤️' : c === 3 ? '☁️' : c <= 48 ? '🌫️' : c <= 67 ? '🌧️' : c <= 77 ? '❄️' : '⛈️';
+                ids.forEach((id, i) => {
+                    const cur = results[i] && results[i].current;
+                    const el = document.querySelector(`[data-weather="${id}"]`);
+                    if (cur && el) {
+                        el.textContent = `${icon(cur.weather_code)} ${Math.round(cur.temperature_2m)}°C now`;
+                        el.classList.remove('hidden');
+                    }
+                });
+            } catch (e) {}
+        }
+
+        function renderStayCalendar(cfg) {
+            const grid = document.getElementById(cfg.mount);
+            const key = document.getElementById(cfg.legend);
+            if (!grid) return;
+            const MS = 86400000;
+            const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+            const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+            const toUTC = s => { const p = s.split('-').map(Number); return Date.UTC(p[0], p[1] - 1, p[2]); };
+            const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+            const fmt = ms => { const d = new Date(ms); return MONTHS[d.getUTCMonth()].slice(0, 3) + ' ' + d.getUTCDate(); };
+            const stays = cfg.stays.map(s => Object.assign({}, s, { f: toUTC(s.from), t: toUTC(s.to) }));
+            const tripFrom = Math.min.apply(null, stays.map(s => s.f));
+            const tripTo = Math.max.apply(null, stays.map(s => s.t));
+            const ws = cfg.weekStart;
+            let html = '';
+            cfg.months.forEach(m => {
+                const y = m[0], mo = m[1];
+                const first = Date.UTC(y, mo - 1, 1);
+                const dim = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+                const lead = (new Date(first).getUTCDay() - ws + 7) % 7;
+                const start = first - lead * MS;
+                const weeks = Math.ceil((lead + dim) / 7);
+                html += '<div class="cal-month">';
+                html += '<div class="cal-mtitle">' + MONTHS[mo - 1] + ' ' + y + '</div>';
+                html += '<div class="cal-grid">';
+                for (let i = 0; i < 7; i++) html += '<div class="cal-dow">' + DOW[(ws + i) % 7] + '</div>';
+                html += '</div>';
+                const moFrom = first, moTo = Date.UTC(y, mo, 1);
+                for (let w = 0; w < weeks; w++) {
+                    const wk = start + w * 7 * MS;
+                    html += '<div class="cal-grid cal-drow">';
+                    for (let i = 0; i < 7; i++) {
+                        const at = wk + i * MS;
+                        const d = new Date(at);
+                        const out = d.getUTCMonth() !== mo - 1;
+                        const on = !out && at >= tripFrom && at < tripTo;
+                        const iso = d.toISOString().slice(0, 10);
+                        html += '<div class="cal-day' + (out ? ' out' : '') + (on ? ' trip hit' : '') + '"' +
+                            (on ? ' data-date="' + iso + '" role="button" tabindex="0" title="Jump to this day"' : '') +
+                            '>' + d.getUTCDate() + '</div>';
+                    }
+                    html += '</div>';
+                    const segs = [];
+                    stays.forEach(s => {
+                        const a = Math.max(s.f, wk, moFrom), b = Math.min(s.t, wk + 7 * MS, moTo);
+                        if (b <= a) return;
+                        segs.push({
+                            s: s,
+                            col: Math.round((a - wk) / MS) + 1,
+                            span: Math.round((b - a) / MS),
+                            head: a === s.f, tail: b === s.t,
+                            iso: new Date(a).toISOString().slice(0, 10)
+                        });
+                    });
+                    segs.sort((a, b) => a.col - b.col);
+                    const lanes = [];
+                    segs.forEach(g => {
+                        let l = 0;
+                        while (lanes[l] !== undefined && lanes[l] > g.col) l++;
+                        lanes[l] = g.col + g.span;
+                        g.lane = l + 1;
+                    });
+                    html += '<div class="cal-grid cal-bars" style="grid-template-rows:repeat(' + Math.max(lanes.length, 1) + ',auto)">';
+                    segs.forEach(g => {
+                        html += '<div class="cal-bar hit' + (g.head ? ' s' : '') + (g.tail ? ' e' : '') + (g.s.travel ? ' tv' : '') +
+                            '" style="grid-column:' + g.col + '/span ' + g.span + ';grid-row:' + g.lane +
+                            ';background:' + g.s.color + '" data-date="' + g.iso + '" role="button" tabindex="0"' +
+                            ' title="' + esc(g.s.name) + ', jump to this day"><span>' + esc(g.s.short) + '</span></div>';
+                    });
+                    html += '</div>';
+                }
+                html += '</div>';
+            });
+            grid.innerHTML = html;
+            if (key) {
+                key.innerHTML = stays.map(s => {
+                    const n = Math.round((s.t - s.f) / MS);
+                    return '<div class="cal-key">' +
+                        '<span class="cal-chip" style="background:' + s.color + '"></span>' +
+                        '<div class="min-w-0">' +
+                        '<p class="text-[11px] font-black leading-tight">' + esc(s.name) + '</p>' +
+                        '<p class="text-[9px] opacity-60 leading-tight mt-0.5">' + (s.when ? esc(s.when) : fmt(s.f) + ' to ' + fmt(s.t) + ' &middot; ' + n + (n === 1 ? ' night' : ' nights')) + '</p>' +
+                        (s.area ? '<p class="text-[9px] opacity-50 leading-tight">' + esc(s.area) + '</p>' : '') +
+                        '</div></div>';
+                }).join('');
+            }
+        }
+
+        const STAY_CALENDAR = {
+            mount: 'stay-calendar', legend: 'stay-legend', weekStart: 0,
+            months: [[2026, 12]],
+            stays: [
+                { short: 'Rail', name: 'Hotel Railwayparc Montreal', area: 'Tapestry Collection by Hilton. Free parking and EV charging', from: '2026-12-24', to: '2026-12-26', color: '#22d3ee' },
+                { short: 'Quebec', name: 'DoubleTree by Hilton Quebec Resort', area: '7900 rue du Marigot. Free parking and EV charging', from: '2026-12-26', to: '2026-12-27', color: '#facc15' },
+                { short: 'Laval', name: 'Residence Inn Laval', area: 'Free night, free breakfast, free parking. No pool', from: '2026-12-27', to: '2026-12-28', color: '#34d399' },
+                { short: 'Home', name: 'Drive home to Ajax', area: 'About 500 km, roughly 5 hr 50 min plus stops', when: 'Mon Dec 28, no hotel', from: '2026-12-28', to: '2026-12-29', color: '#475569', travel: true }
+            ]
+        };
+
+        function setupCalendarJump() {
+            const grid = document.getElementById('stay-calendar');
+            const cards = document.getElementById('itinerary-feed');
+            if (!grid || !cards) return;
+            const jump = iso => {
+                if (!iso) return;
+                const card = [...cards.querySelectorAll('[data-from]')]
+                    .find(c => iso >= c.dataset.from && iso <= c.dataset.to);
+                if (!card) return;
+                const feed = document.getElementById('feed');
+                const t = card.style.transition;
+                card.style.transition = 'none';
+                card.classList.add('in');
+                void card.offsetWidth;
+                const top = feed.scrollTop + card.getBoundingClientRect().top - feed.getBoundingClientRect().top - 12;
+                card.style.transition = t;
+                feed.scrollTo({ top: Math.max(0, top), behavior: reduceMotion ? 'auto' : 'smooth' });
+                const flash = card.querySelector('.tilt-card') || card;
+                flash.classList.remove('cal-flash');
+                void flash.offsetWidth;
+                flash.classList.add('cal-flash');
+                setTimeout(() => flash.classList.remove('cal-flash'), 2100);
+            };
+            grid.addEventListener('click', e => {
+                const t = e.target.closest('[data-date]');
+                if (t) jump(t.getAttribute('data-date'));
+            });
+            grid.addEventListener('keydown', e => {
+                if (e.key !== 'Enter' && e.key !== ' ') return;
+                const t = e.target.closest('[data-date]');
+                if (!t) return;
+                e.preventDefault();
+                jump(t.getAttribute('data-date'));
+            });
+        }
+
+        function setupReveal() {
+            const els = document.querySelectorAll('.reveal, .reveal-3d');
+            if (reduceMotion) { els.forEach(el => el.classList.add('in')); return; }
+            const io = new IntersectionObserver(entries => {
+                entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+            }, { root: document.getElementById('feed'), threshold: 0.12 });
+            els.forEach(el => io.observe(el));
+        }
+
+        function setupTilt() {
+            if (reduceMotion || !window.matchMedia('(pointer: fine)').matches) return;
+            document.querySelectorAll('.tilt-wrap').forEach(wrap => {
+                const card = wrap.querySelector('.tilt-card');
+                if (!card) return;
+                wrap.addEventListener('pointermove', e => {
+                    const r = wrap.getBoundingClientRect();
+                    const x = (e.clientX - r.left) / r.width - 0.5;
+                    const y = (e.clientY - r.top) / r.height - 0.5;
+                    card.style.transform = `rotateX(${(-y * 5).toFixed(2)}deg) rotateY(${(x * 7).toFixed(2)}deg) scale(1.01)`;
+                });
+                wrap.addEventListener('pointerleave', () => { card.style.transform = ''; });
+            });
+        }
+
+        function setupFeedScrollFx() {
+            const feed = document.getElementById('feed');
+            const bar = document.getElementById('scroll-progress');
+            let ticking = false;
+            const update = () => {
+                ticking = false;
+                if (bar) {
+                    const max = feed.scrollHeight - feed.clientHeight;
+                    bar.style.width = max > 0 ? `${(feed.scrollTop / max) * 100}%` : '0%';
+                }
+                if (!reduceMotion) {
+                    const vh = feed.clientHeight;
+                    document.querySelectorAll('.card-img').forEach(img => {
+                        const r = img.parentElement.getBoundingClientRect();
+                        if (r.bottom < -100 || r.top > vh + 100) return;
+                        const p = (r.top + r.height / 2 - vh / 2) / vh;
+                        img.style.transform = `translateY(${(-p * 26).toFixed(1)}px) scale(1.15)`;
+                    });
+                }
+            };
+            feed.addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
+            update();
+        }
+
+        window.onload = () => {
+            renderFeed();
+            renderHours();
+            renderStayCalendar(STAY_CALENDAR);
+            setupCalendarJump();
+            setupBookingChecklist();
+            setupReveal();
+            setupTilt();
+            setupFeedScrollFx();
+            startCountdown();
+            startSnow();
+            loadWeather();
+        };
+    </script>
+</body>
+</html>

@@ -3,7 +3,7 @@
 Entry point for any agent picking this repo up. Read this first, then the files in
 `docs/agent/` as needed.
 
-**Last updated:** 2026-12-13
+**Last updated:** 2026-12-17
 
 ---
 
@@ -103,6 +103,7 @@ model identifier in any committed artefact.
 | `index.html` | App Support and Privacy Pages | Small landing page, rarely touched |
 | `coast-drive/index.html` | Coast Drive: Free Roam | Generated single-file game |
 | `uk-finland-trip/index.html` | Winter Expedition, Nov 21 to Dec 9 2026 | **Active.** 1556 lines, the most complex page |
+| `christmas-2026-road-trip/index.html` | Christmas Road Trip, Dec 24 to 28 2026 | **Active.** Ajax to Montreal, Quebec City, Laval |
 | `fall-foliage-trip/index.html` | Fall Foliage Road Trip, Oct 9 to 12 2026 | **Active.** about 860 lines |
 | `mora-camping-2026/index.html` | Mora Camping 2026, Samuel de Champlain | Stable. Has a live user checklist |
 | `scribble-sky/index.html` | Scribble Sky, Support and Privacy | Static app support page |
