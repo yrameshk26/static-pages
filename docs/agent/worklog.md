@@ -37,7 +37,7 @@ Shipped via PR and squash merge into `main`. Most recent first.
 |---|---|
 | #68 | Public travel stories in `stories/`: winter (London, Edinburgh, Lapland, Dublin), fall foliage (Ajax to the White Mountains), and Mora camping, plus a stories index linked from the root. Share buttons, Open Graph images, our photos and credited Wikimedia images. Working trip folders were not edited. |
 | #69 | Stories round two. Finland is its own post. London story keeps `uk-finland-winter/` and covers London, Edinburgh, the cattle morning and Dublin. Family photos, lightbox galleries, light and dark themes, Leaflet route maps. |
-| next | Theme toggle now sets color-scheme to only light or only dark so a phone in dark mode can switch to light and keep it. Share buttons use solid colors and sit above the page. |
+| #70 | Theme toggle now sets color-scheme to only light or only dark so a phone in dark mode can switch to light and keep it. Share buttons use solid colors and sit above the page. |
 | #67 | New page `christmas-2026-road-trip/` for Dec 24 to 28 2026. Ajax, Montreal, Parc Omega, Quebec City, Laval. Holiday hours, Supercharger stops, and public ticket prices in CAD. Biodome is the only open checkbox. |
 | next | Horizon 22 marked booked for Thu Nov 26, 12:30 PM arrival slot, 2 adults and 2 infants. Thursday card and Every stop row updated. |
 | #55 | Royal Lancaster afternoon tea marked booked for Tue Nov 24 at 3:00 PM, party of 4. Mad Hatter's at the Sanderson, Hamleys and the Oxford Street lights are off Tuesday. Tea is a done line, and the progress ring now counts five checkboxes. |
