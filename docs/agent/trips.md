@@ -12,6 +12,11 @@ rental confirmation number. The full private record lives at
 
 **Last updated:** 2026-12-17
 
+Public travel stories, written to be shared, live in `stories/`. They retell the three
+completed trips (winter, fall foliage, Mora camping) without flight numbers, booking
+references, private visits or other families' details. The working itinerary pages stay
+where they are.
+
 ---
 
 ## Travellers

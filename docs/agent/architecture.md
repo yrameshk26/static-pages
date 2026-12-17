@@ -7,6 +7,17 @@ cost time. Read with `CLAUDE.md`.
 
 ---
 
+## Travel stories
+
+`stories/` is a separate set of public posts, not the itinerary app. One shared
+`stories/blog.css` and `stories/blog.js`, then a folder per post with `index.html`,
+compressed JPEGs, and an `og.jpg` at 1200 by 630. No Tailwind, no checklist, no
+localStorage. The share button uses the Web Share API and copies the URL when sharing
+is unavailable. Copy itinerary reads the `#day-list` text.
+
+Do not link these posts at the working itinerary pages. Those pages carry operational
+notes the stories deliberately leave out.
+
 ## Shape of a trip page
 
 One `index.html`, no build step. Order inside the file:
