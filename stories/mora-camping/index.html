@@ -2,8 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<script>(function(){var s=null;try{s=localStorage.getItem("stories-theme");}catch(e){}var t=(s==="light"||s==="dark")?s:(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.setAttribute("data-theme",t);})();</script>
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<script>(function(){var k="stories-theme",s=null;try{s=localStorage.getItem(k);}catch(e){}var t=(s==="light"||s==="dark")?s:(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");var r=document.documentElement;r.setAttribute("data-theme",t);r.style.colorScheme=t==="dark"?"only dark":"only light";r.style.backgroundColor=t==="dark"?"#11100e":"#f3efe7";var m=document.querySelector('meta[name="color-scheme"]');if(m)m.setAttribute("content",t);})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Three nights at Samuel de Champlain</title>
 <meta name="description" content="Jul 31 to Aug 3, 2026. Camping with little kids at Babawasse in Samuel de Champlain Provincial Park, near Mattawa. The beach, the canoe, the meals, and a day-by-day.">
 <link rel="canonical" href="https://yrameshk26.github.io/static-pages/stories/mora-camping/">
