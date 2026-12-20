@@ -121,7 +121,7 @@ export function buildCity(scene, renderer) {
   const glass = Array.from({ length: 7 }, (_, i) => {
     const map=facade(i)
     return new T.MeshStandardMaterial({
-      map, emissiveMap:map, emissive:0xfff8ed, emissiveIntensity:i===0?.93:.66,
+      map, emissiveMap:map, emissive:0xfff8ed, emissiveIntensity:i===0?.86:i<3?.60:.45,
       vertexColors:true, roughness:i<3?.24:.4, metalness:i<3?.48:.22,envMapIntensity:.52
     })
   })
@@ -209,8 +209,12 @@ export function buildCity(scene, renderer) {
         const trim = pick(rand, [concrete, '#303248', '#33334d', '#454d6a'])
         const brand = start && dz < 0 ? signs[ix === -1 ? 0 : 1] : pick(rand, signs)
         block(px, pz, 35.6, 35.6)
-        box(glass[0], '#fff1e4', px, 2.1, pz, 35, 4.2, 35, 0, true)
-        box(solid, trim, px, 4.1, pz, 36.5, .46, 36.5)
+        const masonry = ['#6a635d', '#524c4d', '#554b52', '#6b605a'][Math.abs(ix*7+iz*3+dx+dz)%4]
+        // The showroom glazing is recessed behind full-height stone piers.
+        // Keep the enclosure inside the collider; the shop canopy sits above the car.
+        box(glass[0], '#e3d6d4', px, 2.04, pz, 34.93, 4.08, 34.93, 0, true)
+        box(solid, masonry, px, 4.02, pz, 35.92, .66, 35.92)
+        box(solid, trim, px, 4.24, pz, 36.50, .22, 36.50)
         if(style===3||style===5)box(neon, brand.tint, px, 4.18, pz, 36.58, .085, 36.58)
         // Leave the ground floor on the collision footprint. Vary the tower
         // setbacks above the podium, including stepped penthouses.
@@ -225,6 +229,12 @@ export function buildCity(scene, renderer) {
         const topW=lower<h?w-4:w,topD=lower<h?d-4:d
         box(solid, trim, px, 4.3+h,pz,topW+.5,.6,topD+.5)
         box(solid, '#383b4c', px,5.7+h,pz,12,3,8)
+        if (variant % 2 === 0) {
+          for (const offset of [-3.6, 0, 3.6]) {
+            box(solid, concrete, px+offset, 7.41+h, pz+2.15, 1.70, .78, 1.78)
+            box(solid, steel, px+offset, 7.83+h, pz+2.15, 1.71, .07, 1.79)
+          }
+        }
         if(style<2)box(neon,brand.tint,px,4.66+h,pz,topW+.54,.08,topD+.54)
         if(h>34||variant===1){
           box(solid, steel, px, h + 11, pz, .19, 14, .19)
@@ -250,11 +260,26 @@ export function buildCity(scene, renderer) {
             box(solid,trim,px,4.2+lower/2,pz+i*(d-.35)/4,w+.22,lower,.21)
           }
         }
-        for (let i = -16; i <= 16; i += 4) {
-          box(solid, trim, px + i, 2, pz + dz * 17.6, .42, 4, .62)
-          box(solid, trim, px + dx * 17.6, 2, pz + i, .62, 4, .42)
+        // Mirrors this local facade on the two street-facing sides, so the
+        // pane sits behind its trim on either side instead of clipping it.
+        function storefront(mat, tint, offset, height, depth, width, tall, thick) {
+          box(mat,tint,px+dx*depth,height,pz+offset,thick,tall,width)
+          box(mat,tint,px+offset,height,pz+dz*depth,width,tall,thick)
         }
-        // Street-level doors and illuminated awnings.
+        storefront(solid, masonry, 0,.19,17.55,34.98,.38,.32)
+        storefront(solid, trim, 0,3.69,17.54,35.1,.44,.35)
+        for (const offset of [-17.3,-12.9,-8.6,-4.3,0,4.3,8.6,12.9,17.3]) {
+          storefront(solid, masonry, offset,2.07,17.56,.56,3.94,.35)
+        }
+        for (const offset of [-15.1,-10.75,-6.45,-2.15,2.15,6.45,10.75,15.1]) {
+          storefront(solid, trim, offset,.60,17.54,4.01,.60,.35)
+          storefront(solid, steel, offset,2.06,17.54,.075,2.40,.22)
+          storefront(solid, steel, offset,2.77,17.54,3.69,.075,.23)
+          if ((Math.round(offset * 2) + variant) % 3 !== 0) {
+            storefront(neon, '#ffddb7', offset,3.16,17.48,2.32,.075,.045)
+          }
+        }
+        // Door sets, a metal canopy and low interior light on the pavement.
         for (const off of [-13, 0, 13]) {
           box(solid, steel, px + dx * 17.64, 1.46, pz + off, .31, 2.9, 2.64)
           box(solid, steel, px + off, 1.46, pz + dz * 17.64, 2.64, 2.9, .31)

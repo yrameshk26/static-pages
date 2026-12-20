@@ -2,6 +2,7 @@ import * as T from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { TessellateModifier } from 'three/addons/modifiers/TessellateModifier.js';
+import { tireGeometry, brakeRotorGeometry } from './wheel-detail.js';
 import { bodyDamage, paneUV } from './body-damage.js';
 
 const V = (x, y, z) => new T.Vector3(x, y, z);
@@ -106,17 +107,20 @@ export function makeCar(index = 0) {
     color, metalness, roughness, side: T.DoubleSide,
   });
   const paint = new T.MeshPhysicalMaterial({
-    color: [0xff5003, 0x0062fa, 0xc40822, 0xe2e9f0][index],
-    metalness: .35, roughness: .24, clearcoat: 1, clearcoatRoughness: .105,
+    color: [0xbd3020, 0x24558d, 0x8e1729, 0xdbe0e1][index],
+    metalness: .32, roughness: .29, clearcoat: .92, clearcoatRoughness: .145,
     side: T.DoubleSide,
   });
-  const glass = solid(0x142737, .38, .11);
+  const glass = solid(0x263039, .30, .16);
   Object.assign(glass, { transparent: true, opacity: .76, depthWrite: false });
   const black = solid(0x10131a, .36, .28);
   const voidMat = solid(0x040509, .05, .86);
   const alloy = solid(0x636974, .72, .27);
   const silver = solid(0xd6dce0, .78, .2);
-  const tire = solid(0x121215, .02, .8);
+  const tire = solid(0x181719, 0, .91);
+  const bead = solid(0x232124, 0, .86);
+  const rotor = solid(0x626369, .78, .43);
+  const caliper = solid(exotic ? 0xbc5121 : muscle ? 0x813623 : 0x45464b, .28, .48);
   const lens = solid(0x660315, .48, .16);
   const lit = color => new T.MeshBasicMaterial({ color, side: T.DoubleSide });
   const led = lit(0xff1029), stop = lit(0x520011), reverse = lit(0x979b9e);
@@ -306,6 +310,15 @@ export function makeCar(index = 0) {
   }
   panel(voidMat, mirrored([[.459, .21], [.39, h - .146]]), -L - .027);
   box(black, 0, .155, -L + .035, 1.84, .067, .234, .03);
+  for (let j = 0; j < 5; j++) {
+    const y = .241 + j * ((h - .177) - .241) / 5;
+    box(alloy, 0, y, -L - .029, .64 - j * .032, .007, .015);
+  }
+  const deckZ = L - .24;
+  for (const s of sides) {
+    line(black, .0045, ...[.13, .31, .49].map((f, i) =>
+      V(s * width(deckZ) * f, deck(deckZ) + .004, deckZ - i * .009)));
+  }
   const wingY = hatch ? top + .018 : y + (exotic ? .117 : .065);
   const wingZ = hatch ? C + .245 : L - .092;
   for (const s of sides) {
@@ -326,13 +339,13 @@ export function makeCar(index = 0) {
   const rim = batch(wheel);
   const ring = (m, x, r, t) => rim.add(m, new T.TorusGeometry(r, t, 6, 32), x, 0, 0, 0, Math.PI / 2);
   const disc = (m, x, r, d) => rim.add(m, new T.CylinderGeometry(r, r, d, 32), x, 0, 0, 0, 0, Math.PI / 2);
-  disc(tire, 0, .35, .214);
-  ring(tire, .096, .3, .051);
-  ring(tire, -.096, .3, .051);
-  disc(black, .121, .268, .046);
-  disc(alloy, .144, .205, .009);
+  rim.add(tire, tireGeometry(.35, .145, .231));
+  ring(bead, .143, .296, .003);
+  ring(bead, .139, .314, .0025);
+  ring(black, .128, .249, .018);
+  rim.add(rotor, brakeRotorGeometry(.206, .105));
   ring(silver, .151, .257, .009);
-  ring(black, .15, .225, .012);
+  ring(alloy, .118, .243, .006);
   disc(black, .155, .067, .046);
   disc(silver, .18, .036, .007);
   for (let i = 0; i < (hatch ? 10 : 5); i++) {
@@ -347,12 +360,18 @@ export function makeCar(index = 0) {
   }
   rim.finish();
   const wheels = [];
+  const fixed = new T.Group(), brakes = batch(fixed);
+  brakes.box(caliper, .128, .179, -.075, .049, .094, .092, .016, -.41);
+  brakes.box(alloy, .154, .173, -.073, .009, .028, .054, .004, -.41);
+  brakes.finish();
   // Physics supplies wheel offsets in axle order: FL, FR, RL, RR.
   for (const end of sides) for (const s of sides) {
     const pivot = new T.Group(), rolling = wheel.clone();
     pivot.position.set(s * (W - .153), wheelY, end * axle);
     rolling.scale.x = s;
-    pivot.add(rolling);
+    const brake = fixed.clone();
+    brake.scale.x = s;
+    pivot.add(rolling, brake);
     group.add(pivot);
     wheels.push({ pivot, rolling, front: end < 0, side: s });
   }
