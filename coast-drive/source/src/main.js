@@ -62,8 +62,9 @@ function start() {
       scene.add(trafficGroup)
       let city, lights, effects
       if(alpine){
-        city={blockers:[],update:()=>{}}
-        lights=valley(scene, renderer)
+        const mountainWorld=valley(scene, renderer)
+        city={blockers:mountainWorld.blockers,update:()=>{}}
+        lights=mountainWorld.update
         effects=()=>{}
       }else{
         city=buildCity(scene,renderer)
@@ -353,7 +354,7 @@ function start() {
       accumulator -= tick
     }
     // A lighter scrape a few simulation ticks later should not move the
-    // impact burst or dent to the other side of the car in the same frame.
+    // impact burst to the other side of the car. Panel history is separate.
     if (strongestHit) car.lastHit = strongestHit
     traffic.draw(car)
     sound?.update(audible, car, input, impact, traffic.cars, dt, landing)

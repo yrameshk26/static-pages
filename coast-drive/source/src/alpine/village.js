@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { surfaces, cladding } from '../surfaces.js'
+import { cladding } from '../surfaces.js'
+import { buildingSurface } from '../building-materials.js'
 import { random, texture } from '../textures.js'
 import { route, nearest } from './route.js'
 
@@ -30,6 +31,7 @@ function roofTiles() {
 
 export function village(scene) {
   const groups = new Map()
+  const colliders = []
   const frame = new T.Matrix4()
   const obj = new T.Object3D()
   const cube = new T.BoxGeometry()
@@ -41,14 +43,12 @@ export function village(scene) {
   const gable = new T.ExtrudeGeometry(gableShape, {depth:1, bevelEnabled:false}).translate(0,0,-.5)
   const tiles = roofTiles()
   const solid = (color, roughness = .8) => new T.MeshStandardMaterial({ color, roughness })
-  const stone = cladding(0xcfc7b5, surfaces.stone, 2.7)
+  const stone = buildingSurface('masonry', 0xd2caba, { instanced: true, roughness: .93 })
   const mortar = solid(0x9b9587)
   const cream = [solid(0xcec3a8), solid(0xaeab9e), solid(0xb6a18a)]
-  const timber = [
-    cladding(0x9b775c, surfaces.timber, 3.0),
-    cladding(0x795546, surfaces.timber, 3.0),
-    cladding(0xbc9473, surfaces.timber, 3.0),
-  ]
+  const timber = [0xe6bd98, 0xb49077, 0xf0c8a5].map(tint =>
+    buildingSurface('timber', tint, { instanced: true, roughness: .77 }),
+  )
   const roof = [0x957c6e, 0xa16e56, 0x666b72].map(tint => cladding(tint, tiles, 2.9))
   const gableTimber = [solid(0x684936), solid(0x4f3a31), solid(0x84664b)]
   const dark = solid(0x302821)
@@ -59,6 +59,7 @@ export function village(scene) {
     new T.MeshStandardMaterial({color:0x53606a, roughness:.31, metalness:.23, envMapIntensity:.83}),
   ]
   const curtain = solid(0xa79576)
+  const stuccoJoint = solid(0x8d8677)
   const leaf = solid(0x475331)
   const flowers = solid(0x9d3c31)
 
@@ -77,10 +78,12 @@ export function village(scene) {
     const side = i % 2 ? 1 : -1
     const [x, y, z] = route(i * 19 - 28, side * (16.4 + Math.sin(i * 2.5) * .8), -1.3)
     const p = nearest(x, z)
-    frame.makeRotationY(Math.atan2(-side * p.nx, -side * p.nz)).setPosition(x, y, z)
-    frame.scale(new T.Vector3(.86 + .18 * Math.sin(i * 4), 1, .95 + .12 * Math.cos(i * 3)))
+    const heading = Math.atan2(-side * p.nx, -side * p.nz)
+    const sx = .86 + .18 * Math.sin(i * 4), sz = .95 + .12 * Math.cos(i * 3)
+    frame.makeRotationY(heading).setPosition(x, y, z).scale(new T.Vector3(sx, 1, sz))
     const type = i % 3
     const h = [7.5, 5.9, 7.0][type], floor = [3.76, 3.40, 3.63][type]
+    colliders.push({ x, z, w: 5 * sx, d: 3.5 * sz, heading, y: y - .275, top: y + h })
     const block = cream[(i + 1) % 3]
     const boards = timber[type]
     const shutters = paint[i % 3]
@@ -92,6 +95,9 @@ export function village(scene) {
     // project beyond it while the panes sit inside the openings, not floating on paint.
     part(stone, 0, .55, 0, 10.3, 1.65, 7.20)
     part(mortar, 0, 1.41, 0, 10.33, .17, 7.23)
+    // Sills actually carry through the stonework; upper stucco sits on
+    // a weathered transition course rather than directly on the foundation.
+    part(stuccoJoint, 0, 1.54, 0, 10.12, .10, 7.18)
     part(block, 0, (floor + 1.49) / 2, 0, 9.59, floor - 1.49, 6.59)
     part(type === 1 ? block : boards, 0, (h + floor) / 2, 0, 9.59, h - floor, 6.59)
     part(gableTimber[type], 0, h, 0, 10, rise * (5/run), 7, 0, gable)
@@ -130,6 +136,16 @@ export function village(scene) {
     }
 
     const frontWindows = type === 1 ? [-3.46, 3.46] : [-3.54, -1.70, 1.70, 3.54]
+    // Distinguish a square-cut alpine masonry house from the timber lodges
+    // without adding building volume outside the established roadside space.
+    if (type === 1) {
+      for (const x of [-4.82, 4.82]) {
+        for (let j=0; j<8; j++) {
+          const w = j % 2 ? .35 : .59
+          part(stone, x, 1.70 + j * .49, 3.51, w, .43, .18)
+        }
+      }
+    }
     wall(front,5,3.50,block,1.49,floor,frontWindows,1.10,2.57,1.24,true)
     wall(front,5,3.50,type === 1 ? block : boards, floor,h, frontWindows, type===0 ? 1.29 : 1.08, h-1.09,1.38,type!==0)
     for (const sign of [-1,1]) {
@@ -161,6 +177,13 @@ export function village(scene) {
     part(roof[type],0,h + rise + .067,0,.30,.14,8.72)
     part(stone,-2.38,h+rise-.53,-1.08,.68,2.45,.73)
     part(zinc,-2.38,h+rise+.67,-1.08,.84,.13,.88)
+    if (type !== 1) {
+      // Attic vent: visible from the road rather than a featureless gable.
+      part(dark,0,h+1.01,3.55,.92,1.09,.12)
+      for (const x of [-.46,.46]) part(boards,x,h+1.01,3.65,.09,1.15,.17)
+      for (let j=0; j<5; j++) part(boards,0,h+.79+j*.11,3.655,.80,.056,.079)
+      part(stone,0,h+.43,3.65,1.04,.12,.29)
+    }
 
     if (type === 0) {
       const balcony = floor+.23
@@ -195,4 +218,5 @@ export function village(scene) {
     mesh.receiveShadow = true
     scene.add(mesh)
   }
+  return colliders
 }

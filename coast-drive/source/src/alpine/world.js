@@ -136,7 +136,7 @@ export function valley(scene, renderer) {
     chunk.boundingSphere=bounds.getBoundingSphere(new T.Sphere())
     mesh(chunk,shore)
   }
-  village(scene)
+  const blockers = village(scene).map(o => ({...o, heading:-o.heading}))
   function ribbon(l1, l2, w1, w2, y1, y2, m, n = steps) {
     const g = new T.PlaneGeometry(1, 1, 1, n)
     for (let i = 0; i <= n; i++)
@@ -347,7 +347,7 @@ export function valley(scene, renderer) {
   camera.update(renderer, scene)
   scene.environment = probe.texture
   scene.environmentIntensity = .58
-  return (car) => {
+  function update(car) {
     const p = nearest(car.x, car.z)
     const grade =
       (roadHeight(car.x + p.nz, car.z - p.nx) -
@@ -364,4 +364,5 @@ export function valley(scene, renderer) {
     sun.target.position.set(car.x+11*Math.sin(car.heading), car.y, car.z-11*Math.cos(car.heading))
     sun.position.copy(sun.target.position).add(light)
   }
+  return {update, blockers}
 }
