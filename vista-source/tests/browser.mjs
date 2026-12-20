@@ -29,6 +29,7 @@ if(screenshots)mkdirSync(screenshots,{recursive:true});
 async function pageFor(i=0,more={}){
  const [width,height]=viewports[i];
  const c=await browser.newContext({viewport:{width,height},isMobile:i===4,hasTouch:i>=3,...more});
+ await c.addInitScript(()=>{const original=HTMLMediaElement.prototype.canPlayType;HTMLMediaElement.prototype.canPlayType=function(type){return type==='application/vnd.apple.mpegurl'?'':original.call(this,type);};});
  const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));
  await p.goto(base);return [c,p];
 }
@@ -50,7 +51,6 @@ try{
  report('Unsafe links produce actionable error');
  await p.locator('[data-sample=mp4]').click();
  await p.waitForFunction(()=>document.querySelector('video')?.currentTime>0.6);
- const v1=await p.locator('video').elementHandle();
  await p.locator('#native-fullscreen').click();
  await p.waitForFunction(()=>!!document.fullscreenElement);
  await p.evaluate(()=>document.exitFullscreen());
@@ -63,15 +63,16 @@ try{
  await p.locator('#dialog button').filter({hasText:'Flower · Local MP4'}).first().click();
  await p.waitForFunction(()=>document.querySelector('video')?.currentTime>0.25);
  report('MP4 advanced; fullscreen entered; favorite and history persisted and reopened');
+ const v1=await p.locator('video').elementHandle();
  await p.locator('[data-sample=hls]').click();
- await p.waitForFunction(()=>document.querySelector('video')?.currentTime>0.55,{},{timeout:19000});
+ await p.waitForFunction(()=>document.querySelector('video')?.currentSrc?.startsWith('blob:')&&document.querySelector('video').currentTime>0.55,{},{timeout:19000});
  assert.equal(await p.locator('video,iframe').count(),1);
  assert.equal(await p.evaluate(()=>!!window.Hls),true);
  assert.equal(await v1.evaluate(v=>v.isConnected).catch(()=>false),false);
  await p.locator('#quality').click();
  await p.locator('#dialog .choices button').nth(1).click();
  report('HLS advanced through MSE; quality selectable; only one player mounted');
- await p.locator('[data-panel=diagnostics]').first().click();
+ await p.locator('footer [data-panel=diagnostics]').click();
  await p.locator('#dialog').getByText('H.264',{exact:true}).waitFor();
  await p.locator('#close-panel').click();
  await p.locator('[data-panel=playlist]').click();
