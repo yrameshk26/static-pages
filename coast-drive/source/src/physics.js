@@ -48,6 +48,9 @@ export class Car {
   repair() {
     this.damage = { front: 0, rear: 0, left: 0, right: 0, total: 0 };
     this.lastHit = null;
+    // Three contact bins per side preserve separate front/middle/rear scrapes.
+    this.damageMarks = { front: [], rear: [], left: [], right: [] };
+    this.damageRevision = 0;
   }
 
   hit(x, z, strength) {
@@ -56,8 +59,20 @@ export class Car {
     const damage = this.damage;
     const end = z < 0 ? 'front' : 'rear';
     const side = x < 0 ? 'left' : 'right';
-    damage[end] += (1 - damage[end]) * severity * Math.min(1, Math.abs(z) / 1.8);
-    damage[side] += (1 - damage[side]) * severity * Math.min(1, Math.abs(x));
+    const accumulate = (zone, location, share, extent) => {
+      const amount = (1 - damage[zone]) * severity * share;
+      damage[zone] += amount;
+      if (amount <= 0) return;
+      const at = clamp(location, -extent, extent);
+      const bin = Math.round(at / extent) + 1;
+      const marks = this.damageMarks[zone];
+      const mark = marks[bin] ??= { at, amount: 0 };
+      mark.at += (at - mark.at) * amount / (mark.amount + amount);
+      mark.amount += amount;
+      this.damageRevision++;
+    };
+    accumulate(end, x, Math.min(1, Math.abs(z) / 1.8), .88);
+    accumulate(side, z, Math.min(1, Math.abs(x)), 1.82);
     damage.total += (1 - damage.total) * severity;
   }
 

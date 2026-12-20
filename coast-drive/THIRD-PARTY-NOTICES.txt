@@ -165,3 +165,16 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
+
+Building photographs and surface relief
+
+Wood Plank Wall, by Dimitrios Savva, distributed by Poly Haven:
+https://polyhaven.com/a/wood_plank_wall
+
+Exterior Wall Cladding, by Charlotte Baglioni, distributed by Poly Haven:
+https://polyhaven.com/a/exterior_wall_cladding
+
+Both assets are CC0 1.0 Universal:
+https://creativecommons.org/publicdomain/zero/1.0/
+The local WebP derivatives were resized and optimized from the original
+1K diffuse and displacement maps for offline use.

@@ -4,10 +4,12 @@ export function resolveContacts(car, obstacles, traffic, cityBounds=true) {
   let impact = 0, hitX = 0, hitZ = 0
   const sin = Math.sin(car.heading), cos = Math.cos(car.heading)
   function contact(x, z, w, d, vx = 0, vz = 0, heading=0) {
-    if (Math.abs(car.x - x) > w + 2.5 || Math.abs(car.z - z) > d + 2.5) return
+    const cs=heading ? Math.cos(heading) : 1, sn=heading ? Math.sin(heading) : 0
+    const boundX = heading ? w*Math.abs(cs) + d*Math.abs(sn) : w
+    const boundZ = heading ? w*Math.abs(sn) + d*Math.abs(cs) : d
+    if (Math.abs(car.x - x) > boundX + 2.5 || Math.abs(car.z - z) > boundZ + 2.5) return
     // Resolve the deepest circle once. A flush side impact hits the centre
     // instead of generating a fictitious spin from whichever end runs first.
-    const cs=Math.cos(heading), sn=Math.sin(heading)
     let depth = 0, nx, nz, arm
     for (const l of [0, 1.22, -1.22]) {
       const rx = car.x + sin * l - x, rz = car.z - cos * l - z
@@ -56,7 +58,11 @@ export function resolveContacts(car, obstacles, traffic, cityBounds=true) {
       hitZ = nx * sin - nz * cos - arm
     }
   }
-  for (const o of obstacles) contact(o.x, o.z, o.w, o.d)
+  for (const o of obstacles) {
+    if (o.y !== undefined && car.y + 1.3 < o.y) continue
+    if (o.top !== undefined && car.y > o.top) continue
+    contact(o.x, o.z, o.w, o.d, 0, 0, o.heading)
+  }
   for (const t of traffic) {
     if (Math.abs((t.y ?? 0) - car.y) > 1.5) continue
     const length = t.model === 3 ? 2.55 : 2.17

@@ -2,6 +2,7 @@ import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { tireGeometry, brakeRotorGeometry } from '../wheel-detail.js'
+import { bodyDamage, paneUV } from '../body-damage.js'
 
 export function veloce() {
   const root = new T.Group(),
@@ -38,6 +39,8 @@ export function veloce() {
   })
   const led = new T.MeshBasicMaterial({ color: 0xeaffff }),
     red = new T.MeshBasicMaterial({ color: 0xec1009 })
+  const redLens = mat(0x521318,.32,.16), projector = mat(0xb8ced6,.60,.12)
+  const aero = mat(0x17191a,.27,.39)
   function add(parent, geo, m, x = 0, y = 0, z = 0) {
     const o = new T.Mesh(geo, m)
     o.position.set(x, y, z)
@@ -59,18 +62,20 @@ export function veloce() {
       m,
     )
   }
-  function skin(m, n, k, point) {
-    const pos = [],
+  function skin(m, n, k, point, tex = (a,b) => [b, a]) {
+    const pos = [], uv = [],
       idx = []
     for (let i = 0; i <= n; i++)
       for (let j = 0; j <= k; j++) {
         const a = pos.length / 3,
           b = a + k + 1
         pos.push(...point(i / n, j / k))
+        uv.push(...tex(i / n, j / k))
         if (i < n && j < k) idx.push(a, a + 1, b, b, a + 1, b + 1)
       }
     const g = new T.BufferGeometry()
     g.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
+    g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
     g.setIndex(idx)
     g.computeVertexNormals()
     add(root, g, m)
@@ -171,11 +176,22 @@ export function veloce() {
       }),
       0.006,
     )
+    // Three inset lamp projectors follow the fairing rather than floating above it.
+    for (let j=0;j<3;j++) {
+      const [x,y,z] = top(.112 + .037*j, .735 + .014*j)
+      const m = box(projector,x,y+.009,z,.054,.016,.079,.007)
+      m.rotation.y = s * -.22
+    }
     box(black, s * 0.692, 0.302, -2.247, 0.375, 0.177, 0.117, 0.045)
     box(paint, s * 0.482, 0.273, -2.302, 0.072, 0.27, 0.087).rotation.z =
       -s * 0.34
-    box(red, s * 0.63, 0.696, 2.25, 0.551, 0.034, 0.024)
-    box(red, s * 0.74, 0.642, 2.25, 0.325, 0.018, 0.024)
+    // Curved outer lenses sit in dark pockets and wrap towards the quarter.
+    box(black, s * .647,.692,2.238,.624,.135,.035,.019)
+    box(redLens,s*.647,.699,2.252,.582,.105,.025,.012)
+    strip(red,[[s*.375,.694,2.268],[s*.585,.718,2.268],[s*.804,.713,2.26],
+      [s*.912,.683,2.219],[s*.951,.670,2.15]],.012)
+    strip(red,[[s*.543,.675,2.266],[s*.748,.671,2.264],
+      [s*.850,.661,2.243]],.006)
     for (const dx of [-0.079, 0.079]) {
       add(
         root,
@@ -220,9 +236,10 @@ export function veloce() {
     strip(black,[[s*.927,.714,-.709],[s*.94,.464,-.681],[s*.94,.237,-.54],[s*.91,.23,.29]],.005)
   }
   box(trim,0,.787,2.222,1.876,.027,.106)
-  box(black, 0, 0.243, 2.154, 1.91, 0.233, 0.223, 0.055)
+  box(aero, 0, 0.243, 2.154, 1.91, 0.233, 0.223, 0.055)
+  box(trim, 0, 0.145, 2.198, 1.88, .028, .216, .012)
   for (let i = -2; i <= 2; i++)
-    box(trim, i * 0.193, 0.182, 2.226, 0.027, 0.159, 0.175)
+    box(aero, i * 0.193, 0.176, 2.249, 0.025, 0.13, 0.210,.01).rotation.x = -.17
   box(black, 0, 0.73, -0.637, 1.498, 0.16, 0.41, 0.06)
   add(
     root,
@@ -254,12 +271,21 @@ export function veloce() {
       z,
     ]
   }
-  skin(glass, 80, 64, (t, u) => {
-    const p = canopy(t, u * 2 - 1)
-    p[1] -= 0.012
+  // Separate curved panes from the roof so fracture texture stays flush on glass.
+  const glazed = (t,u) => {
+    const p = canopy(t,u)
+    p[1] -= .012
     return p
-  })
-  skin(paint, 32, 32, (t, u) => canopy(0.422 + t * 0.365, (u * 2 - 1) * 0.84))
+  }
+  skin(glass, 36, 48, (t,u) => glazed(.42 * t, 2*u - 1),
+    (t,u) => paneUV(0,u,t))
+  skin(glass, 30, 48, (t,u) => glazed(.787 + .213 * t, 2*u - 1),
+    (t,u) => paneUV(1,u,1-t))
+  for (const [s,pane] of [[-1,2],[1,3]]) {
+    skin(glass, 32, 12, (t,u) => glazed(.42 + .367 * t, s * (.820 + .180*u)),
+      (t,u) => paneUV(pane,t,u))
+  }
+  skin(paint, 32, 42, (t, u) => canopy(.42 + t * .367, (u * 2 - 1) * .844))
   for (const s of [-1, 1]) {
     for (const u of [0.842, 0.983])
       strip(
@@ -338,7 +364,6 @@ export function veloce() {
         const g = obj.geometry.index
           ? obj.geometry.toNonIndexed()
           : obj.geometry
-        g.deleteAttribute('uv')
         g.applyMatrix4(obj.matrix)
         if (!groups.has(obj.material)) groups.set(obj.material, [])
         groups.get(obj.material).push(g)
@@ -357,15 +382,22 @@ export function veloce() {
     const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace
     add(root,new T.PlaneGeometry(.456,.138),new T.MeshStandardMaterial({map}),0,.465,2.278)
   }
+  const updateDamage = bodyDamage(root, 2.25, 1.05, .78, [], {paint, glass, led:red, headlight:led, lens:redLens})
   return {
     root,
     paint,
     update(car, brake) {
+      updateDamage(car)
       root.position.set(car.x, car.y, car.z)
       root.rotation.set(car.pitch, -car.heading, car.roll, 'YXZ')
       wheels.forEach(({ hub, wheel }, i) => {
         hub.position.y = 0.35 + car.wheelTravel[i]
-        hub.rotation.y = i < 2 ? -car.steer : 0
+        const side = i % 2 ? 1 : -1
+        const hit = car.damage?.[side < 0 ? 'left' : 'right'] ?? 0
+        const end = car.damage?.[i < 2 ? 'front' : 'rear'] ?? 0
+        const outOfTrue = Math.max(0, (hit*.65 + end*.35) - .47)
+        hub.rotation.y = (i < 2 ? -car.steer : 0) + side * outOfTrue * .20
+        hub.rotation.z = side * (car.wheelTravel[i] * .36 - outOfTrue * .28)
         wheel.rotation.x = -car.spin
       })
       red.color.set(brake ? 0xff4433 : 0xb50904)

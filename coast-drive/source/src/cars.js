@@ -4,6 +4,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { TessellateModifier } from 'three/addons/modifiers/TessellateModifier.js';
 import { tireGeometry, brakeRotorGeometry } from './wheel-detail.js';
 import { bodyDamage, paneUV } from './body-damage.js';
+import { noseProfiles, fasciaOffset } from './vehicle-styling.js';
 
 const V = (x, y, z) => new T.Vector3(x, y, z);
 const sides = [-1, 1];
@@ -13,11 +14,30 @@ const mix = T.MathUtils.lerp;
 const subdivide = new TessellateModifier(.4, 5);
 
 // Batch rigid parts in their parent's local frame, keeping lamps independently dimmable.
-function batch(parent) {
+function batch(parent, bodyOffset) {
   const parts = new Map();
   function add(mat, geo, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
     geo.applyMatrix4(new T.Matrix4().makeRotationFromEuler(new T.Euler(rx, ry, rz)));
     geo.translate(x, y, z);
+    if (bodyOffset) {
+      // Transform normals by the inverse transpose of the local deformation.
+      // Recomputing vertex normals here would flatten rounded non-indexed trim.
+      const p = geo.getAttribute('position'), n = geo.getAttribute('normal');
+      const e = .001;
+      for (let i = 0; i < p.count; i++) {
+        const px = p.getX(i), py = p.getY(i), pz = p.getZ(i);
+        const bend = bodyOffset(px, py, pz);
+        if (!bend) continue;
+        const dx = (bodyOffset(px + e, py, pz) - bodyOffset(px - e, py, pz)) / (2 * e);
+        const dy = (bodyOffset(px, py + e, pz) - bodyOffset(px, py - e, pz)) / (2 * e);
+        const dz = 1 + (bodyOffset(px, py, pz + e) - bodyOffset(px, py, pz - e)) / (2 * e);
+        const nz = n.getZ(i) / dz;
+        const nx = n.getX(i) - nz * dx, ny = n.getY(i) - nz * dy;
+        const m = Math.hypot(nx, ny, nz) || 1;
+        p.setZ(i, pz + bend);
+        n.setXYZ(i, nx / m, ny / m, nz / m);
+      }
+    }
     if (!parts.has(mat)) parts.set(mat, []);
     // Preserve shared vertices on the body loft, tubes and wheels. The damage
     // pass then moves each of those vertices only once per hit.
@@ -94,7 +114,6 @@ function textures() {
 export function makeCar(index = 0) {
   textures();
   const group = new T.Group();
-  const { add, box, line, skin, finish } = batch(group);
   const exotic = index === 0, muscle = index === 2, hatch = index === 3;
   // Half length, half track to body edge, wheelbase, belt, roof and roof ends.
   const [L, W, base, belt, top, A, C] = [
@@ -103,6 +122,11 @@ export function makeCar(index = 0) {
     [2.39, 1.01, 2.84, .92, 1.39, -.26, .72],
     [2.03, .945, 2.55, .895, 1.49, -.54, 1.26],
   ][index];
+  const axle = base / 2;
+  const styling = noseProfiles[index];
+  const shape = { length: L, width: W, axle, profile: styling };
+  const offset = (x, y, z) => fasciaOffset(x, y, z, shape);
+  const { add, box, line, skin, finish } = batch(group, offset);
   const solid = (color, metalness, roughness) => new T.MeshStandardMaterial({
     color, metalness, roughness, side: T.DoubleSide,
   });
@@ -124,7 +148,10 @@ export function makeCar(index = 0) {
   const lens = solid(0x660315, .48, .16);
   const lit = color => new T.MeshBasicMaterial({ color, side: T.DoubleSide });
   const led = lit(0xff1029), stop = lit(0x520011), reverse = lit(0x979b9e);
-  const headlight = lit(0xe1fbff);
+  const headlight = lit(0xe9f3fc);
+  const projector = solid(0x81929c, .74, .15);
+  const lampShell = solid(0x202a35, .61, .16);
+  const satin = solid(0x565c65, .65, .38);
   const halo = new T.SpriteMaterial({
     map: flareMap, color: 0xff001a, blending: T.AdditiveBlending, depthWrite: false,
   });
@@ -136,28 +163,33 @@ export function makeCar(index = 0) {
     })), 0, 0, z > 0 ? z - depth - bevel : z + bevel);
   }
   const mirrored = pts => [...pts, ...pts.slice().reverse().map(([x, y]) => [-x, y])];
-  const axle = base / 2;
   const wheelY = .35;
   const taper = z => Math.max(0, (Math.abs(z) - axle) / (L - axle));
-  const width = z => W - (exotic ? .097 : .053) * Math.cos(Math.PI * z / base) ** 2
-    - taper(z) ** 2 * (muscle ? .015 : .067);
-  const deck = z => belt - (z < 0 ? (muscle ? .096 : .21) : .004) * taper(z) ** 2
-    + .022 * z / L;
-  const shoulder = z => deck(z) + .061 * Math.exp(-(((Math.abs(z) - axle) / .55) ** 2));
+  const width = z => W - styling.hip * Math.cos(Math.PI * z / base) ** 2
+    - taper(z) ** 2 * (muscle ? .021 : hatch ? .043 : .061)
+    + (exotic ? .024 : .010) * Math.exp(-((z - axle) ** 2) / .22);
+  const deck = z => belt - (z < 0 ? styling.deckDrop : .021) * taper(z) ** 2
+    + (hatch ? .037 : .026) * z / L;
+  const shoulder = z => deck(z) + (hatch ? .051 : .068) * Math.exp(-(((Math.abs(z) - axle) / .54) ** 2));
   function section(z) {
     const w = width(z), h = deck(z), b = shoulder(z);
     const dz = Math.abs(z) - axle;
     const cut = Math.abs(dz) <= .41;
     const low = cut ? wheelY + Math.sqrt(Math.max(0, .41 ** 2 - dz ** 2)) : .16;
+    // A rising shoulder and a concave lower section catch a continuous
+    // highlight instead of the oversized straight slab seen from chase view.
+    const sideSculpt = Math.exp(-((z - .08) ** 2) / (exotic ? .58 : .85));
+    const crown = (muscle ? .022 : .036) * (1 - .42 * taper(z));
     const outer = [
-      [.5 * w, h - .008], [.72 * w, mix(h, b, .6) - .012],
+      [.5 * w, h + crown * .48], [.72 * w, mix(h, b, .6) - .005],
       [.84 * w, b - .012], [.91 * w, b - .027], [.968 * w, b - .062],
-      [.992 * w, b - .1], [w, mix(b - .1, low, .35)],
-      [w - (cut ? 0 : .021), mix(b - .1, low, .81)],
+      [.992 * w, b - .1], [w - .034 * sideSculpt, mix(b - .1, low, .35)],
+      [w - (cut ? 0 : .025 + .026 * sideSculpt), mix(b - .1, low, .81)],
       [w - (cut ? .004 : .036), low], [w - .082, low - .002],
     ];
     const row = mirrored(outer.slice().reverse());
-    row.splice(outer.length, 0, [-.23 * w, h], [0, h], [.23 * w, h]);
+    // This loft goes from positive to negative X; winding must not double back across the hood.
+    row.splice(outer.length, 0, [.23 * w, h + crown * .85], [0, h + crown], [-.23 * w, h + crown * .85]);
     return row.map(([x, y]) => V(x, y, z));
   }
   const zs = [-L, L];
@@ -178,8 +210,8 @@ export function makeCar(index = 0) {
   box(voidMat, 0, .322, 0, W * 1.32, .328, L * 2 - .06, .045);
 
   // Wraparound glazing with curved roof crown, raked pillars and quarterlights.
-  const nose = hatch ? -1.23 : exotic ? -1.16 : -.994;
-  const back = hatch ? 1.87 : exotic ? 1.49 : 1.63;
+  const nose = hatch ? -1.23 : exotic ? -1.25 : muscle ? -.88 : -1.08;
+  const back = hatch ? 1.88 : exotic ? 1.49 : muscle ? 1.55 : 1.70;
   const panes = [
     [nose, 0], [mix(nose, A, .45), .49], [A - .113, .895], [A, .966],
     [A + .14, .993], [(A + C) / 2, 1], [C - .11, .99], [C, .958],
@@ -187,8 +219,8 @@ export function makeCar(index = 0) {
   ];
   const foot = z => .814 * W + .024 * Math.cos(z * 2);
   const cabin = panes.map(([z, t]) => {
-    const h = mix(deck(z) - .006, top, t);
-    const w = mix(foot(z) - .025, W * (hatch ? .714 : .627), t);
+    const h = mix(deck(z) + .014, top, t);
+    const w = mix(foot(z) - .025, W * (hatch ? .729 : muscle ? .656 : .614), t);
     return mirrored([[w + .02, h - .058], [w, h - .029],
       [w - .045, h - .013], [w * .62, h - .004]]).map(([x, y]) => V(x, y, z));
   });
@@ -214,7 +246,16 @@ export function makeCar(index = 0) {
     skin(paint, windowRows.slice(hatch ? 8 : 9));
     line(paint, .031, ...edge);
     line(black, .014, ...bottom);
-    line(black, .026, bottom[6], edge[6]);
+    // Tiny quarter windows have their own body-coloured pillar and surround.
+    const bPillar = hatch ? 5 : 6;
+    const qPillar = hatch ? 7 : 8;
+    line(black, .032, bottom[bPillar], edge[bPillar]);
+    line(black, .019, bottom[qPillar], edge[qPillar]);
+    if (hatch) {
+      const join = bottom[5].clone().lerp(edge[5], .82);
+      line(satin, .004, bottom[2], bottom[3], bottom[4], bottom[5]);
+      line(black, .015, bottom[5], join);
+    }
     line(paint, hatch ? .057 : .042, bottom[hatch ? 8 : 9], edge[hatch ? 8 : 9]);
     const x = s * (W - .077);
     box(black, x, .157, 0, .155, .096, base - .68, .032);
@@ -223,7 +264,13 @@ export function makeCar(index = 0) {
     line(black, .005, side(belt - .113, -.827, -.007), side(.48, -.78),
       side(.273, -.695, -.018), side(.27, .43, -.019),
       side(.326, .58, -.012), side(belt - .11, .70, -.007));
-    box(black, s * width(.49), belt - .134, .49, .018, .029, .173, .009, 0, s * .087);
+    const handleZ = hatch ? .28 : .49;
+    box(voidMat, s * (width(handleZ) - .009), belt - .134, handleZ, .027, .047, .19, .014, 0, s * .087);
+    box(satin, s * width(handleZ), belt - .131, handleZ, .022, .018, .14, .006, 0, s * .087);
+    if (hatch) {
+      box(voidMat, s * (width(.89) - .006), belt - .12, .89, .025, .042, .147, .011);
+      box(satin, s * width(.89), belt - .117, .89, .019, .017, .11, .006);
+    }
     if (exotic) {
       skin(black, [
         [side(.282, .28, -.012), side(.339, .61, .009)],
@@ -280,7 +327,8 @@ export function makeCar(index = 0) {
       line(stop, .012, tail(.437, .181), tail(.686, .171), tail(R - .161, .168));
     }
     const flare = new T.Sprite(halo);
-    flare.position.set(s * .635, y - .145, L + .091);
+    const fx = s * .635, fy = y - .145, fz = L + .091;
+    flare.position.set(fx, fy, fz + offset(fx, fy, fz));
     flare.scale.set(.9, .31, 1);
     flares.push(flare);
     group.add(flare);
@@ -294,39 +342,74 @@ export function makeCar(index = 0) {
       add(voidMat, new T.CircleGeometry(r - .012, 28), x, .269, L + .092);
       add(alloy, new T.TorusGeometry(r - .006, .007, 8, 28), x, .269, L + .093);
     }
-    // Front split intakes and swept LED running lights.
-    panel(black, [[.49, .235], [.54, h - .172], [F - .101, h - .164], [F - .065, .221]]
-      .map(([x, y]) => [s * x, y]), -L - .023);
-    box(black, s * .667, h - .116, -L - .015, .45, .109, .049, .024, 0, 0, s * .061);
-    line(headlight, .014, V(s * .46, h - .109, -L - .043),
-      V(s * .814, h - .086, -L - .043), V(s * .86, h - .132, -L - .043));
-    for (let j = 0; j < 3; j++) {
-      box(headlight, s * (.617 + .062 * j), h - .128, -L - .042, .037, .025, .01);
+    // Model-specific compound headlamp cases and projectors. A shallow
+    // graphic follows the same compound curvature as the bumper underneath.
+    const nosePoint = (x, dy, z) => V(s * F * x, h - dy, z);
+    panel(lampShell, styling.lamp.map(([x, dy]) => [s * F * x, h - dy]), -L - .032, .007, .028);
+    line(satin, .006, ...styling.lamp.map(([x, dy]) => nosePoint(x, dy, -L - .045)));
+    line(headlight, .008, ...styling.drl.map(([x, dy]) => nosePoint(x, dy, -L - .057)));
+    for (const [x, dy] of styling.projectors) {
+      const p = nosePoint(x, dy, -L - .061);
+      const radius = muscle ? .033 : .0235;
+      add(projector, new T.CircleGeometry(radius, 12), p.x, p.y, p.z);
+      add(headlight, new T.CircleGeometry(radius * .53, 12), p.x, p.y, p.z - .005);
     }
-    line(black, .005, ...Array.from({ length: 10 }, (_, i) => {
-      const z = mix(-L, nose, i / 9);
-      return V(s * .5 * width(z), deck(z) - .008, z);
+    panel(voidMat, styling.brakeDuct.map(([x, y]) => [s * F * x, y]), -L - .031, .008);
+    for (let j = 0; j < 3; j++) {
+      const jy = styling.brakeDuct[0][1] + .036 + j * .025;
+      box(satin, s * F * .735, jy, -L - .043, F * .283, .006, .006);
+    }
+    // Paint-to-paint hood shut line follows the crowned hood, not the air.
+    line(black, .004, ...Array.from({ length: 14 }, (_, i) => {
+      const z = mix(-L + .12, nose - .035, i / 13);
+      return V(s * .5 * width(z), deck(z) + (muscle ? .011 : .018) * (1 - .42 * taper(z)) + .002, z);
     }));
   }
-  panel(voidMat, mirrored([[.459, .21], [.39, h - .146]]), -L - .027);
-  box(black, 0, .155, -L + .035, 1.84, .067, .234, .03);
-  for (let j = 0; j < 5; j++) {
-    const y = .241 + j * ((h - .177) - .241) / 5;
-    box(alloy, 0, y, -L - .029, .64 - j * .032, .007, .015);
+  function grille(profile, outerZ) {
+    panel(voidMat, mirrored(profile.map(([x, y]) => [F * x, y])), outerZ, .009, .029);
+    const y0 = Math.min(...profile.map(([, y]) => y));
+    const y1 = Math.max(...profile.map(([, y]) => y));
+    // Louvers stop short of the tapered grille surround.
+    for (let j = 1; j < 8; j++) {
+      const t = j / 8;
+      box(satin, 0, mix(y0, y1, t), outerZ - .007,
+        F * (1.6 * Math.max(...profile.map(([x]) => x))) * (.84 + .16 * Math.sin(Math.PI * t)),
+        styling.blade, .007);
+    }
   }
+  grille(styling.topGrille, -L - .038);
+  grille(styling.lower, -L - .035);
+  box(black, 0, .155, -L + .035, 1.67, .055, .235, .024);
+  // Tow eye cover and model badge stay on the body, unlike rear flare sprites.
+  box(paint, -.35 * F, .384, -L - .031, .073, .048, .024, .015);
+  panel(satin, [[-.021,h-.048],[.021,h-.048],[.035,h-.021],[0,h-.008],[-.035,h-.021]],
+    -L - .043, .002, .009);
   const deckZ = L - .24;
   for (const s of sides) {
     line(black, .0045, ...[.13, .31, .49].map((f, i) =>
       V(s * width(deckZ) * f, deck(deckZ) + .004, deckZ - i * .009)));
   }
-  const wingY = hatch ? top + .018 : y + (exotic ? .117 : .065);
-  const wingZ = hatch ? C + .245 : L - .092;
-  for (const s of sides) {
-    box(black, s * .498, wingY - .086, wingZ - .04, .052, .169, .151, .015, -.29);
-    if (exotic || hatch) box(black, s * .831, wingY, wingZ, .026, .112, .249, .012, -.13);
+  const wingY = hatch ? top - .060 : y + (exotic ? .092 : .024);
+  const wingZ = hatch ? panes[7][0] + .08 : L - .115;
+  if (exotic) for (const s of sides) {
+    box(black, s * .50, wingY - .044, wingZ - .035, .044, .107, .14, .014, -.25);
   }
-  box(muscle ? paint : black, 0, wingY, wingZ, 1.68, .051, .233, .024, -.121);
-  box(stop, 0, wingY + .002, wingZ + .118, .503, .019, .011);
+  if (hatch) for (const s of sides) {
+    box(black, s * .55, wingY - .041, wingZ - .045, .051, .104, .142, .015, -.20);
+  }
+  if (muscle || index === 1) {
+    // Integral lip on the grand tourer and muscle car; retain the compact
+    // separated airfoil only on the track-styled cars.
+    const spans = [-1, -.66, 0, .66, 1];
+    skin(paint, spans.map(x => [
+      V(x * .82, wingY - .014 - Math.abs(x) * .031, wingZ - .125),
+      V(x * .80, wingY + .044 - Math.abs(x) * .031, wingZ + .055),
+      V(x * .80, wingY + .000 - Math.abs(x) * .031, wingZ + .082),
+    ]));
+  } else {
+    box(black, 0, wingY, wingZ, hatch ? 1.29 : 1.58, .042, .192, .019, -.10);
+  }
+  box(stop, 0, wingY + .002, wingZ + .095, .45, .012, .009);
   if (exotic) {
     for (let i = 0; i < 6; i++) box(black, 0, y + .008, 1.532 + i * .077, 1.11, .027, .05, .01);
   }

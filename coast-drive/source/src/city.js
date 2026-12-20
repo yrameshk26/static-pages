@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { facade, random, sky, texture } from './textures.js'
+import { buildingSurface } from './building-materials.js'
 import { wetStreet, shower } from './rain.js'
 import { halos, signage, metro } from './neon.js'
 import { signal } from './traffic.js'
@@ -24,6 +25,7 @@ function batch(scene) {
     const start = out.p.length / 3
     const { position, normal: normals, uv } = geo.attributes
     color.set(tint)
+    const tile = mat.userData.tileMetres
     for (let i = 0; i < position.count; i++) {
       pos.fromBufferAttribute(position, i)
       normal.fromBufferAttribute(normals, i)
@@ -38,7 +40,11 @@ function batch(scene) {
       out.n.push(normal.x, normal.y, normal.z)
       const shade = repeat && pos.y < 0 ? .68 : 1
       out.c.push(color.r * shade, color.g * shade, color.b * shade)
-      out.uv.push(uv.getX(i) * u, uv.getY(i) * v)
+      if (tile) {
+        // Adjacent facade sections share a continuous real-world brick course.
+        if (Math.abs(normal.y) > .5) out.uv.push((x + pos.x) / tile, (z + pos.z) / tile)
+        else out.uv.push((Math.abs(normal.x) > .5 ? z + pos.z : x + pos.x) / tile, (y + pos.y) / tile)
+      } else out.uv.push(uv.getX(i) * u, uv.getY(i) * v)
     }
     for (let i = 0; i < (geo.index?.count ?? position.count); i++) out.indices.push(start + (geo.index ? geo.index.getX(i) : i))
   }
@@ -115,6 +121,7 @@ export function buildCity(scene, renderer) {
   backdrop.add(wet.ground, dome)
   scene.add(backdrop)
   const solid = new T.MeshLambertMaterial({ vertexColors: true })
+  const facestone = buildingSurface('masonry', 0xe1d7d2, { roughness: .85 })
   const neon = new T.MeshBasicMaterial({ vertexColors: true })
   const leaf = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
   // The emissive layer preserves lit rooms while the glass catches the skyline.
@@ -209,11 +216,11 @@ export function buildCity(scene, renderer) {
         const trim = pick(rand, [concrete, '#303248', '#33334d', '#454d6a'])
         const brand = start && dz < 0 ? signs[ix === -1 ? 0 : 1] : pick(rand, signs)
         block(px, pz, 35.6, 35.6)
-        const masonry = ['#6a635d', '#524c4d', '#554b52', '#6b605a'][Math.abs(ix*7+iz*3+dx+dz)%4]
+        const masonry = ['#b9ae9b', '#9e8f8e', '#9a8c8d', '#bfae9e'][Math.abs(ix*7+iz*3+dx+dz)%4]
         // The showroom glazing is recessed behind full-height stone piers.
         // Keep the enclosure inside the collider; the shop canopy sits above the car.
         box(glass[0], '#e3d6d4', px, 2.04, pz, 34.93, 4.08, 34.93, 0, true)
-        box(solid, masonry, px, 4.02, pz, 35.92, .66, 35.92)
+        box(facestone, masonry, px, 4.02, pz, 35.92, .66, 35.92)
         box(solid, trim, px, 4.24, pz, 36.50, .22, 36.50)
         if(style===3||style===5)box(neon, brand.tint, px, 4.18, pz, 36.58, .085, 36.58)
         // Leave the ground floor on the collision footprint. Vary the tower
@@ -266,10 +273,10 @@ export function buildCity(scene, renderer) {
           box(mat,tint,px+dx*depth,height,pz+offset,thick,tall,width)
           box(mat,tint,px+offset,height,pz+dz*depth,width,tall,thick)
         }
-        storefront(solid, masonry, 0,.19,17.55,34.98,.38,.32)
+        storefront(facestone, masonry, 0,.19,17.55,34.98,.38,.32)
         storefront(solid, trim, 0,3.69,17.54,35.1,.44,.35)
         for (const offset of [-17.3,-12.9,-8.6,-4.3,0,4.3,8.6,12.9,17.3]) {
-          storefront(solid, masonry, offset,2.07,17.56,.56,3.94,.35)
+          storefront(facestone, masonry, offset,2.07,17.56,.56,3.94,.35)
         }
         for (const offset of [-15.1,-10.75,-6.45,-2.15,2.15,6.45,10.75,15.1]) {
           storefront(solid, trim, offset,.60,17.54,4.01,.60,.35)
@@ -278,6 +285,15 @@ export function buildCity(scene, renderer) {
           if ((Math.round(offset * 2) + variant) % 3 !== 0) {
             storefront(neon, '#ffddb7', offset,3.16,17.48,2.32,.075,.045)
           }
+        }
+        // A broad corner bay and hood give the masonry buildings a distinct
+        // street-level silhouette while keeping the road and collider fixed.
+        if (style >= 4) {
+          const hBay = 3.16
+          const off = (variant % 2 ? -1 : 1) * 14.83
+          storefront(facestone, masonry, off,hBay,17.64,4.99,.48,.47)
+          storefront(solid, steel, off,2.82,17.92,4.86,.12,.72)
+          storefront(solid, trim, off,1.71,17.63,.18,2.08,.35)
         }
         // Door sets, a metal canopy and low interior light on the pavement.
         for (const off of [-13, 0, 13]) {
