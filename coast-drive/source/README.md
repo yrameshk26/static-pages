@@ -78,3 +78,16 @@ In the city, traffic follows lanes with synchronized lights and makes U-turns at
 Other vehicles act as moving obstacles; collisions transfer momentum to the
 player, not back to traffic. The 3D buffer scales down on slow devices during
 driving; the instruments stay at their original resolution.
+
+## Rendering notes
+
+The generated material atlas in `src/materials.webp` supplies asphalt, timber,
+stone and grass. The generated alpine panorama in `src/alpine/range.webp`
+represents only the distant skyline. Roads, terrain, buildings and vehicles
+remain 3D. Both images are embedded by the production build.
+
+Traffic uses instanced meshes with separate paint and glass inside 48 metres.
+Beyond that distance simpler meshes reduce the cost of the city reflection
+pass. The two versions use the same simulation and collision bounds. When
+changing traffic geometry, check both tracks in chase view and verify that
+vehicles switch detail without disappearing or doubling up.

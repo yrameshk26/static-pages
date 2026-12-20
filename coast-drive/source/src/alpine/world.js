@@ -1,36 +1,30 @@
 import * as T from 'three'
-import { Sky } from 'three/addons/objects/Sky.js'
+import {surfaces,alpineSky,pavement} from '../surfaces.js'
 import { length, steps, route, roadHeight, nearest } from './route.js'
 import { village } from './village.js'
 export function valley(scene, renderer) {
   let seed = 131
   const random = () =>
     (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296
-  const sun = new T.DirectionalLight(0xffebce, 3.25)
+  const sun = new T.DirectionalLight(0xffebcf, 3.05)
   sun.castShadow = true
-  sun.shadow.mapSize.set(1024, 1024)
+  sun.shadow.mapSize.set(innerWidth>850?2048:1024,innerWidth>850?2048:1024)
   Object.assign(sun.shadow.camera, {
-    left: -8,
-    right: 8,
-    top: 8,
-    bottom: -8,
+    left: -35,
+    right: 35,
+    top: 35,
+    bottom: -35,
     near: 1,
-    far: 65,
+    far: 160,
   })
   sun.shadow.normalBias = 0.012
   sun.shadow.bias = -0.0002
   sun.shadow.camera.updateProjectionMatrix()
-  const light = new T.Vector3(19, 23, -14)
+  const light = new T.Vector3(56, 43, 26)
   sun.position.copy(light)
-  scene.add(sun, sun.target, new T.HemisphereLight(0xd5ebff, 0xcdb89a, 1.25))
-  const sky = new Sky()
-  sky.scale.setScalar(3800)
-  const u = sky.material.uniforms
-  u.sunPosition.value.copy(light).normalize().multiplyScalar(450000)
-  u.turbidity.value = 4
-  u.rayleigh.value = 1.45
-  scene.add(sky)
-  scene.fog = new T.FogExp2(0xbed5ec, 0.00105)
+  scene.add(sun, sun.target, new T.HemisphereLight(0xcbe2ff, 0xbfa98e, 1.34))
+  scene.add(alpineSky())
+  scene.fog = new T.FogExp2(0x93adbe, 0.00155)
   function mesh(g, m) {
     const o = new T.Mesh(g, m)
     scene.add(o)
@@ -38,7 +32,7 @@ export function valley(scene, renderer) {
   }
   const std = (color, props = {}) =>
     new T.MeshStandardMaterial({ color, ...props })
-  // Fractal ridges with slope-dependent snow cover.
+  // Stable world-space noise for vegetation and shoreline shading.
   const hash = (i, j) => {
     const v = Math.sin(i * 127.1 + j * 311.7) * 43758.545
     return v - Math.floor(v)
@@ -54,30 +48,7 @@ export function valley(scene, renderer) {
       b,
     )
   }
-  const land = new T.PlaneGeometry(3200, 3200, 320, 320).rotateX(-Math.PI / 2)
-  const p = land.attributes.position,
-    colors = []
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i),
-      z = p.getZ(i),
-      d = Math.hypot(x, z)
-    let h = 0
-    for (let f = 290; f > 3; f *= 0.5)
-      h += f * (1 - Math.abs(2 * noise(x / f + 3, z / f) - 1))
-    p.setY(i, (h * 0.69 + 7) * T.MathUtils.smoothstep(d, 475, 915) - 16)
-  }
-  land.computeVertexNormals()
-  for (let i = 0; i < p.count; i++) {
-    const y = p.getY(i),
-      slope = land.attributes.normal.getY(i)
-    const c = new T.Color(y < 27 + random() * 7 ? 0x234437 : 0x655f59)
-    if (y > 175 + random() * 32 - 60 * slope && slope > 0.5) c.setHex(0xeaf5ff)
-    c.multiplyScalar(0.74 + random() * 0.36).toArray(colors, i * 3)
-  }
-  land.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
-  mesh(land, std(0xffffff, { vertexColors: true, flatShading: true }))
-
-  const water = std(0x0e666b, { roughness: 0.34, metalness: 0.22 })
+  const water = std(0x15505b, { roughness: 0.19, metalness: 0.31 })
   const ripple = new Uint8Array(256 * 256 * 4)
   for (let i = 0; i < ripple.length; i += 4) {
     const x = (i / 4) % 256,
@@ -95,8 +66,10 @@ export function valley(scene, renderer) {
   const waves = new T.DataTexture(ripple, 256, 256)
   waves.wrapS = waves.wrapT = T.RepeatWrapping
   waves.repeat.set(64, 64)
+  waves.magFilter=waves.minFilter=T.LinearFilter
   waves.needsUpdate = true
   water.normalMap = waves
+  water.normalScale.set(.31,.68)
   mesh(
     new T.PlaneGeometry(2100, 2100).rotateX(-Math.PI / 2),
     water,
@@ -144,7 +117,25 @@ export function valley(scene, renderer) {
   }
   shelf.setIndex(visible)
   shelf.computeVertexNormals()
-  mesh(shelf, std(0xffffff, { vertexColors: true }))
+  // Partition the shoreline for frustum culling rather than drawing the entire loop.
+  const chunks=new Map()
+  for(let i=0;i<visible.length;i+=3){
+    const index=visible[i]
+    const id=Math.floor(index/stride/40)*16+Math.floor(index%stride/40)
+    if(!chunks.has(id))chunks.set(id,[])
+    chunks.get(id).push(index,visible[i+1],visible[i+2])
+  }
+  const shore=std(0xffffff,{vertexColors:true})
+  for(const indices of chunks.values()){
+    const chunk=new T.BufferGeometry()
+    chunk.attributes=shelf.attributes
+    chunk.setIndex(indices)
+    const bounds=new T.Box3()
+    const pt=new T.Vector3()
+    for(const i of indices)bounds.expandByPoint(pt.fromBufferAttribute(ground,i))
+    chunk.boundingSphere=bounds.getBoundingSphere(new T.Sphere())
+    mesh(chunk,shore)
+  }
   village(scene)
   function ribbon(l1, l2, w1, w2, y1, y2, m, n = steps) {
     const g = new T.PlaneGeometry(1, 1, 1, n)
@@ -166,30 +157,10 @@ export function valley(scene, renderer) {
     m.side = T.DoubleSide
     mesh(g, m).receiveShadow = true
   }
-  function grain(base) {
-    const canvas = document.createElement('canvas')
-    canvas.width = canvas.height = 1024
-    const ctx = canvas.getContext('2d'),
-      im = ctx.createImageData(1024, 1024)
-    for (let i = 0; i < im.data.length; i += 4) {
-      const x = (i / 4) % 1024,
-        y = Math.floor(i / 4096)
-      const a =
-        0.62 +
-        random() * 0.61 +
-        noise(x / 87, y / 93) * 0.22 -
-        0.08 * Math.cos(x * 0.025)
-      im.data.set([...base.map((c) => c * a), 255], i)
-    }
-    ctx.putImageData(im, 0, 0)
-    const map = new T.CanvasTexture(canvas)
-    map.colorSpace = T.SRGBColorSpace
-    map.wrapS = map.wrapT = T.RepeatWrapping
-    map.anisotropy = 8
-    return map
-  }
-  ribbon(0, length, -8, 8, 0, 0, std(0xffffff, { map: grain([53, 54, 57]) }))
-  const grass = std(0xffffff, { map: grain([78, 90, 40]) })
+  ribbon(0,length,-8,8,0,0,pavement())
+  const turf=surfaces.grass.clone()
+  turf.repeat.set(4,5)
+  const grass=std(0xc8c6a8,{map:turf,roughness:.94})
   const rail = std(0x696e70, { metalness: 0.55 }),
     white = std(0xeeeae0)
   function instances(g, m, count, place) {
@@ -200,6 +171,8 @@ export function valley(scene, renderer) {
       obj.updateMatrix()
       batch.setMatrixAt(i, obj.matrix)
     }
+    batch.castShadow=!m.isMeshLambertMaterial
+    batch.receiveShadow=!m.isMeshLambertMaterial
     scene.add(batch)
   }
   const needles = document.createElement('canvas')
@@ -229,6 +202,7 @@ export function valley(scene, renderer) {
   const treeMap = new T.CanvasTexture(needles)
   treeMap.colorSpace = T.SRGBColorSpace
   const pine = new T.MeshLambertMaterial({
+    emissive:0x152312,emissiveMap:treeMap, color:0xb4c1ac,
     map: treeMap,
     alphaTest: 0.41,
     side: T.DoubleSide,
@@ -256,14 +230,15 @@ export function valley(scene, renderer) {
     )
     for (const rotation of [0, Math.PI / 2])
       instances(new T.PlaneGeometry(1, 1), pine, 730, (o, i) => {
-        const h = 4 + hash(i, s) * 10,
+        const h = 5 + hash(i, s) * 11,
           w = 13 + hash(i, 9) * 7
         const l = length * hash(i, 7 + s)
+
         o.position.set(...route(l, w * s, h * 0.5 - 0.7))
         o.rotation.y = rotation + hash(i, 5) * 3
         o.scale.set(h * 0.48, h, 1)
         if (
-          l < 485 ||
+          (l < 485 && (l>262 || l<184 || i%3!==0)) ||
           l > length - 70 ||
           (s === -1 && l > 940 && l < 1390) ||
           (s === 1 && l > 1500 && l < 1770)
@@ -334,6 +309,24 @@ export function valley(scene, renderer) {
         o.rotation.y = Math.atan2(-nz, nx)
       },
     )
+  // Low verge vegetation breaks up the perfectly straight shoulder.
+  const rng=()=>random()-.5
+  instances(new T.DodecahedronGeometry(1,0),std(0x465329),520,(o,i)=>{
+    const l=i<200?random()*225:480+random()*(length-485)
+    const s=i%2?1:-1
+    o.position.set(...route(l,s*(9.3+random()*2),-.31))
+    o.rotation.set(rng(),rng()*5,rng())
+    o.scale.set(.38+random(),.42+random()*.62,.45+random()*.8)
+  })
+  // Cluster conifers between chalet plots instead of covering the entrances.
+  for(const turn of [0,Math.PI/2])instances(new T.PlaneGeometry(1,1),pine,42,(o,i)=>{
+    const l=(i%10)*19-9+(hash(i,3)-.5)*5
+    const s=i%2?1:-1
+    const h=6+hash(i,6)*10
+    o.position.set(...route(l,s*(11+hash(i,2)*9),h/2-.8))
+    o.rotation.y=turn+hash(i,1)*3
+    o.scale.set(h*.55,h,1)
+  })
   const shadowCanvas = document.createElement('canvas')
   shadowCanvas.width = shadowCanvas.height = 128
   const ctx = shadowCanvas.getContext('2d')
@@ -353,7 +346,7 @@ export function valley(scene, renderer) {
   camera.position.set(...route(0, 0, 1))
   camera.update(renderer, scene)
   scene.environment = probe.texture
-  scene.environmentIntensity = 0.61
+  scene.environmentIntensity = .58
   return (car) => {
     const p = nearest(car.x, car.z)
     const grade =
@@ -368,7 +361,7 @@ export function valley(scene, renderer) {
     )
     contact.rotateY(-car.heading)
     waves.offset.x = performance.now() * 0.000018
-    sun.target.position.set(car.x, car.y, car.z)
+    sun.target.position.set(car.x+11*Math.sin(car.heading), car.y, car.z-11*Math.cos(car.heading))
     sun.position.copy(sun.target.position).add(light)
   }
 }

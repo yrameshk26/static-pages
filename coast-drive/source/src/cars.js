@@ -110,7 +110,8 @@ export function makeCar(index = 0) {
     metalness: .35, roughness: .24, clearcoat: 1, clearcoatRoughness: .105,
     side: T.DoubleSide,
   });
-  const glass = solid(0x09131f, .53, .105);
+  const glass = solid(0x142737, .38, .11);
+  Object.assign(glass, { transparent: true, opacity: .76, depthWrite: false });
   const black = solid(0x10131a, .36, .28);
   const voidMat = solid(0x040509, .05, .86);
   const alloy = solid(0x636974, .72, .27);
@@ -190,6 +191,14 @@ export function makeCar(index = 0) {
   skin(glass, cabin.slice(0, 4), v => paneUV(0, .5 + v.x / 1.8, (v.z - nose) / (A - nose)));
   skin(exotic || hatch ? black : paint, cabin.slice(3, 8));
   skin(glass, cabin.slice(7), v => paneUV(1, .5 + v.x / 1.8, (back - v.z) / (back - C)));
+  // Keep the interior low enough to clear the fastback roof on all four cars.
+  const clearance = top - belt;
+  box(voidMat, 0, belt, (nose + back) / 2, W * 1.55, .045, back - nose - .15, .02);
+  box(black, 0, belt + .039, nose + .43, 1.36, .092, .33, .042);
+  for (const s of sides) {
+    box(black, s * .36, belt + clearance * .21, .31, .49, clearance * .45, .17, .067, .15);
+    box(black, s * .36, belt + clearance * .55, .351, .273, clearance * .41, .15, .055, .09);
+  }
   const p = .79 * W;
   for (const s of sides) {
     const edge = cabin.map(row => row[s === 1 ? row.length - 1 : 0]);

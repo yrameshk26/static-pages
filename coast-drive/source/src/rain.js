@@ -1,3 +1,4 @@
+import {surfaces} from './surfaces.js'
 import * as T from 'three'
 import { random, streetMap, texture } from './textures.js'
 
@@ -18,6 +19,7 @@ export function wetStreet(scene, renderer) {
   const flip = new T.Matrix4().makeScale(1, -1, 1)
   const rt = new T.WebGLRenderTarget(640, 384, { colorSpace: T.SRGBColorSpace })
   const uniforms = {
+    aggregate: { value: surfaces.asphalt },
     road: { value: streetMap() },
     noise: { value: gravel },
     reflection: { value: rt.texture },
@@ -38,16 +40,18 @@ export function wetStreet(scene, renderer) {
     fragmentShader: `uniform float time;
       uniform vec4 driver;
       uniform vec3 fogColor;
-      uniform sampler2D road, noise, reflection;
+      uniform sampler2D road, noise, reflection, aggregate;
       varying vec2 world, roadUV;
       varying vec4 clip;
       void main(){
         vec3 asphalt = texture2D(road,roadUV).rgb;
+        float rock=texture2D(aggregate,world*.31).r;
+        asphalt*=.72+clamp(rock*4.2,0.,.84);
         vec2 screen = clip.xy/clip.w * vec2(.5,-.5)+.5;
         vec2 grain = texture2D(noise,world*.13).rg-.5;
         vec2 ripple = texture2D(noise,world*.041+vec2(0.,time*.0017)).gb-.5;
         float wet = smoothstep(.22,.78,texture2D(noise,world*.0021).r+.24*ripple.y);
-        vec2 lookup = screen+(grain*.012+ripple*.023)*vec2(.32,1.)*(1.15-wet*.64);
+        vec2 lookup = screen+vec2(0.,clamp(rock-.065,-.09,.09)*.03)+(grain*.012+ripple*.023)*vec2(.32,1.)*(1.15-wet*.64);
         vec2 smear = vec2(0.,.01*(1.-wet*.76));
         vec3 glow = texture2D(reflection,lookup).rgb*.52
                   + texture2D(reflection,lookup+smear).rgb*.24
@@ -66,8 +70,8 @@ export function wetStreet(scene, renderer) {
         vec3 color = asphalt*tint + spill*lamp*smoothstep(2.,10.,curb);
         color += vec3(.03,.055,.083)*beam;
         float fresnel = smoothstep(2.,32.,clip.w);
-        color += glow*(.105+.29*wet+.16*fresnel)*(1.-stripe*.81);
-        color += glow*glow*.125+grain.r*.012;
+        color += glow*(.038+.23*wet+.24*fresnel)*(1.-stripe*.81);
+        color += glow*glow*.069+grain.r*.007;
         color = mix(color, fogColor, smoothstep(60.,270.,clip.w));
         gl_FragColor = vec4(color,1.);
         #include <colorspace_fragment>

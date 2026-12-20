@@ -98,8 +98,8 @@ export function facade(style) {
       for (let x = 0; x < w; x += 64) {
         c.fillStyle = '#101425'
         c.fillRect(x + gap, y + gap, 64 - gap * 2, 64 - gap * 2)
-        const lit = rand() < (style === 0 ? .72 : .38)
-        const glow = ['#8cd9ff', '#ffe7af', '#c4c4ff', '#ff9d85', '#ffdfa1', '#8ed9ef', '#ffbfa6'][style]
+        const lit = rand() < (style === 0 ? .70 : .29)
+        const glow = ['#ffdfa7','#f9e8d0','#ccdeeb','#f3d3ae'][(x/64+style+3*y/64)%4]
         c.fillStyle = lit ? glow : ['#254262', '#344060', '#303051', '#2a2e4b'][style % 4]
         c.fillRect(x + gap + 2, y + gap + 4, 61 - gap * 2, 59 - gap * 2)
         const shadow = c.createLinearGradient(0, y, 0, y + 64)
@@ -161,14 +161,14 @@ export function sky(scene, renderer) {
       void main(){
         vec3 d=normalize(v);
         float y=max(0.,d.y);
-        vec3 col=mix(vec3(.19,.13,.30),vec3(.025,.03,.125),smoothstep(.06,.46,y));
+        vec3 col=mix(vec3(.22,.17,.24),vec3(.023,.043,.091),smoothstep(.06,.46,y));
         vec2 p=d.xz*3.8/(y+.035)+vec2(time*.075,0.);
         float a=.49*n(p)+.26*n(p*2.2)+.14*n(p*4.4)+.07*n(p*9.)+.04*n(p*19.);
         float clouds=smoothstep(.35,.75,a)*smoothstep(.02,.25,y);
         float s=max(0.,dot(d,normalize(vec3(-.028,.225,-1.))));
         col+=vec3(.68,.155,.075)*pow(s,17.)+vec3(.4,.15,.086)*pow(s,110.);
         col=mix(col,vec3(.061,.044,.138),clouds*.77);
-        float disc=smoothstep(.9974,.99758,s);
+        float disc=smoothstep(.999915,.99996,s);
         col=mix(col,vec3(1.,.44+1.9*(y-.14),.25+.9*(y-.14)),disc*(1.-clouds*.37));
         col=mix(vec3(.16,.09,.22),col,smoothstep(0.,.14,y));
         gl_FragColor=vec4(col,1.);
@@ -197,7 +197,7 @@ export function sky(scene, renderer) {
   reflection.mapping = T.EquirectangularReflectionMapping
   const pmrem = new T.PMREMGenerator(renderer)
   scene.environment = pmrem.fromEquirectangular(reflection).texture
-  scene.environmentIntensity = 1.6
+  scene.environmentIntensity = 1.14
   pmrem.dispose()
   reflection.dispose()
   return dome

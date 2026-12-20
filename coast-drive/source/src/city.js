@@ -117,14 +117,21 @@ export function buildCity(scene, renderer) {
   const solid = new T.MeshLambertMaterial({ vertexColors: true })
   const neon = new T.MeshBasicMaterial({ vertexColors: true })
   const leaf = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
-  const glass = Array.from({ length: 7 }, (_, i) => new T.MeshBasicMaterial({ map: facade(i), vertexColors: true }))
+  // The emissive layer preserves lit rooms while the glass catches the skyline.
+  const glass = Array.from({ length: 7 }, (_, i) => {
+    const map=facade(i)
+    return new T.MeshStandardMaterial({
+      map, emissiveMap:map, emissive:0xfff8ed, emissiveIntensity:i===0?.93:.66,
+      vertexColors:true, roughness:i<3?.24:.4, metalness:i<3?.48:.22,envMapIntensity:.52
+    })
+  })
   const lights = Array.from({ length: 2 }, () => Array.from({ length: 3 }, () => new T.MeshBasicMaterial({ vertexColors: true })))
   const signs = signage()
   const roadSigns = [sign('↑  Downtown'), sign('↑  Marina')]
   const trains = metro(scene, batch, solid, neon)
   const blockers = [], districts = []
   const palmLeaf = frond()
-  const trimmed = ['#1b526b', '#1d7168', '#448692', '#224e50']
+  const trimmed = ['#233c38', '#1b4432', '#354c40', '#1b3430']
   const white = 0xffffff
   const steel = '#444b67'
   const concrete = '#54556b'
@@ -141,8 +148,8 @@ export function buildCity(scene, renderer) {
     function palm(px, pz, height) {
       shape(cone, solid, '#795443', px, height / 2, pz, .37, height, .37)
       const tint = px > 0 ? '#ff5799' : '#22e8f2'
-      for (let j = 0; j < 4; j++) shape(cone, neon, tint, px, .5 + j * .18, pz, .56, .065, .56)
-      glow.add(px, 1.1, pz + .35, tint, 3, .55)
+      if (Math.abs(px+pz)%3===0)shape(cone, neon, tint, px, .52, pz, .54, .049, .54)
+
       shape(cone, solid, '#9d8753', px, height - .6, pz, .55, 1.3, .55)
       for (let i = 0; i < 11; i++) {
         const length = 2.5 + rand() * 1.65
@@ -179,8 +186,8 @@ export function buildCity(scene, renderer) {
       box(solid, '#242536', cx, .134, z + 12 + i * 4.2, 84, .004, .035)
     }
     for (const s of [-1, 1]) {
-      box(neon, '#47bcca', cx + s * 42.3, .105, cz, .054, .056, 80)
-      box(neon, '#47bcca', cx, .105, cz + s * 42.3, 80, .056, .054)
+      box(solid, '#829095', cx + s * 42.3, .105, cz, .054, .056, 80)
+      box(solid, '#829095', cx, .105, cz + s * 42.3, 80, .056, .054)
     }
     const park = (ix * 5 + iz + 4) % 9 === 0
     if (park) {
@@ -204,22 +211,43 @@ export function buildCity(scene, renderer) {
         block(px, pz, 35.6, 35.6)
         box(glass[0], '#fff1e4', px, 2.1, pz, 35, 4.2, 35, 0, true)
         box(solid, trim, px, 4.1, pz, 36.5, .46, 36.5)
-        box(neon, brand.tint, px, 4.18, pz, 36.58, .085, 36.58)
-        box(glass[style], white, px, 4.2 + h / 2, pz, 35.6, h, 35.6, 0, true)
-        box(solid, trim, px, 4.3 + h, pz, 36, .6, 36)
-        box(solid, '#383b4c', px, 5.7 + h, pz, 12, 3, 8)
-        box(neon, brand.tint, px, 4.66 + h, pz, 36.1, .13, 36.1)
-        if (h > 24 || start) {
-          box(solid, steel, px, h + 11, pz, .35, 14, .35)
-          box(neon, '#ff245b', px, h + 18, pz, .54, .7, .54)
-          glow.add(px, h + 18.5, pz, '#ff2050', 4, .95)
+        if(style===3||style===5)box(neon, brand.tint, px, 4.18, pz, 36.58, .085, 36.58)
+        // Leave the ground floor on the collision footprint. Vary the tower
+        // setbacks above the podium, including stepped penthouses.
+        const variant=Math.abs(ix*13+iz*7+dx+dz*3)%5
+        const w=35.6-[0,3,6,1,4][variant], d=35.6-[5,0,1,6,3][variant]
+        const lower=floors>=7 ? Math.ceil(floors*.71)*3.5 : h
+        box(glass[style],white,px,4.2+lower/2,pz,w,lower,d,0,true)
+        if(lower<h){
+          box(solid,trim,px,4.2+lower,pz,w+.5,.42,d+.5)
+          box(glass[style],white,px,4.2+(h+lower)/2,pz,w-4,h-lower,d-4,0,true)
         }
-        if (style >= 3) {
-          for (let f = 1; f < floors; f++) box(solid, trim, px, 4.2 + 3.5 * f, pz, 36.4, .27, 36.4)
-        } else {
-          for (let i = -17; i <= 17; i += 8.5) {
-            box(solid, trim, px + i, 4.2 + h / 2, pz, .34, h, 36.1)
-            box(solid, trim, px, 4.2 + h / 2, pz + i, 36.1, h, .34)
+        const topW=lower<h?w-4:w,topD=lower<h?d-4:d
+        box(solid, trim, px, 4.3+h,pz,topW+.5,.6,topD+.5)
+        box(solid, '#383b4c', px,5.7+h,pz,12,3,8)
+        if(style<2)box(neon,brand.tint,px,4.66+h,pz,topW+.54,.08,topD+.54)
+        if(h>34||variant===1){
+          box(solid, steel, px, h + 11, pz, .19, 14, .19)
+          box(neon, '#ff245b', px, h + 18, pz, .27, .4, .27)
+          glow.add(px, h + 18.5, pz, '#ff2050', 3, .45)
+        }
+        if(style>=3){
+          for(let f=1;f<floors;f++){
+            const level=4.2+3.5*f, inset=f*3.5>=lower?4:0
+            box(solid,trim,px,level,pz,w+.56-inset,.21,d+.56-inset)
+            if(f<=4&&variant%2===0){
+              for(const offset of [-7,7]){
+                const edge=px+dx*((w-inset)/2+.72)
+                box(solid,concrete,edge,level,pz+offset,1.56,.16,6.6)
+                box(solid,steel,edge+dx*.71,level+1,pz+offset,.07,.08,6.6)
+                for(const a of [-3.2,0,3.2])box(solid,steel,edge+dx*.71,level+.5,pz+offset+a,.06,1,.06)
+              }
+            }
+          }
+        }else{
+          for(let i=-2;i<=2;i++){
+            box(solid,trim,px+i*(w-.35)/4,4.2+lower/2,pz,.21,lower,d+.22)
+            box(solid,trim,px,4.2+lower/2,pz+i*(d-.35)/4,w+.22,lower,.21)
           }
         }
         for (let i = -16; i <= 16; i += 4) {
@@ -234,7 +262,9 @@ export function buildCity(scene, renderer) {
             box(glass[4], '#f5c1bb', px + dx * 17.81, 1.43, pz + off + j, .06, 2.35, 1)
             box(glass[4], '#f5c1bb', px + off + j, 1.43, pz + dz * 17.81, 1, 2.35, .06)
           }
-          box(neon, brand.tint, px + dx * 17.92, 2.66, pz + off, .61, .08, 2.6)
+          box(solid,trim,px+dx*18.43,2.81,pz+off,1.96,.19,3.46)
+          box(solid,trim,px+off,2.81,pz+dz*18.43,3.46,.19,1.96)
+          box(neon, '#ffd6a3', px + dx * 19.21, 2.7, pz + off, .12, .045, 2.6)
           box(neon, brand.tint, px + off, 2.66, pz + dz * 17.92, 2.6, .08, .61)
         }
         for (const off of [-9, 9]) {
@@ -246,12 +276,16 @@ export function buildCity(scene, renderer) {
         }
         const height = Math.min(7.9, h - .6)
         const blade = start ? brand : pick(rand, signs)
-        box(blade.blade, white, px + dx * 19.5, 4.5 + height / 2, pz + dz * 14, 2.42, height, .33)
+        if(start||variant===2){
+          box(solid,steel,px+dx*18.45,5.2,pz+dz*14,6.7,.24,.23)
+          box(solid,steel,px+dx*18.45,3.95+height,pz+dz*14,6.7,.24,.23)
+          box(blade.blade, white, px + dx * 19.5, 4.5 + height / 2, pz + dz * 14, 2.42, height, .33)
         glow.add(px + dx * 19.5, 7, pz + dz * 14 + .38, blade.tint, 10, .55)
+        }
         const billboard = pick(rand, signs)
         const adHeight = start ? 4.6 : height
-        box(billboard.poster, white, px + dx * 18.4, 5 + adHeight / 2, pz + (start ? -5 : 0), .4, adHeight, adHeight * 1.4)
-        if (h > 10) box(brand.poster, white, px + dx * 8, 10.1, pz + dz * 18.42, 12.4, 9.1, .42)
+        if(variant===1||start)box(billboard.poster, white, px + dx * (w/2+.31), 5 + adHeight / 2, pz + (start ? -5 : 0), .4, adHeight, adHeight * 1.4)
+        if (h > 10 && variant===3) box(brand.poster, white, px + dx * 8, 10.1, pz + dz * (d/2+.34), 12.4, 9.1, .42)
       }
     }
     for (const side of [-1, 1]) {

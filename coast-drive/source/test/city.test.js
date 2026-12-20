@@ -66,3 +66,28 @@ test('a full-speed impact cannot tunnel through a pole, traffic or the shoreline
     assert.ok(car.z > (obstacles.length || cars.length ? -10 : -322))
   }
 })
+
+test('nearby traffic switches to cheaper geometry and clears stale instances', () => {
+  for (const alpine of [true, false]) {
+    const scene = new Group()
+    const traffic = createTraffic(scene, alpine)
+    const [car] = traffic.cars
+    traffic.cars.splice(1)
+    function drawAt(distance) {
+      traffic.draw({ x: car.x + distance, z: car.z })
+      return scene.children.filter(mesh => mesh.count > 0)
+    }
+    const detailed = mesh => mesh.material.isMeshStandardMaterial
+    const triangles = meshes => meshes.reduce((sum, { geometry }) =>
+      sum + (geometry.index ?? geometry.attributes.position).count / 3, 0)
+    const near = drawAt(10)
+    for (const mesh of scene.children) {
+      assert.ok(mesh.geometry.attributes.position.array.every(Number.isFinite))
+    }
+    assert.ok(near.some(detailed))
+    const far = drawAt(70)
+    assert.ok(far.length && !far.some(detailed))
+    assert.ok(triangles(near) > triangles(far))
+    assert.equal(drawAt(200).length, 0)
+  }
+})
