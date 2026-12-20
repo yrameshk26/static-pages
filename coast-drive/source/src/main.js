@@ -1,4 +1,5 @@
 import './style.css'
+import {loadSurfaces} from './surfaces.js'
 import {valley} from './alpine/world.js'
 import {veloce} from './alpine/veloce.js'
 import {edge,route,nearest,Laps,roadHeight as mountain} from './alpine/route.js'
@@ -53,7 +54,7 @@ function start() {
     camera.far = alpine ? 4500 : 750
     camera.updateProjectionMatrix()
     renderer.toneMapping = alpine ? T.ACESFilmicToneMapping : T.NoToneMapping
-    renderer.toneMappingExposure = alpine ? .88 : 1
+    renderer.toneMappingExposure = alpine ? 1.04 : 1
     renderer.shadowMap.enabled = alpine
     if(!worlds.has(name)){
       const scene=new T.Scene()
@@ -96,7 +97,10 @@ function start() {
         custom.root.rotation.set(0,0,0)
       }}
     }
-    models[i] ??= makeCar(i)
+    if(!models[i]){
+      models[i]=makeCar(i)
+      models[i].group.traverse(o=>{if(o.isMesh&&!o.material.transparent)o.castShadow=o.receiveShadow=true})
+    }
     vehicle.clear()
     vehicle.add(models[i].group)
     selected = i
@@ -138,8 +142,8 @@ function start() {
     $('chooser').hidden=true
     $('loading').hidden=false
     $('loading').querySelector('p').textContent=id==='village'?'Loading Glacier Valley…':'Loading Neon City…'
-    requestAnimationFrame(()=>requestAnimationFrame(()=>{
-      try{ loadTrack(id) }
+    requestAnimationFrame(()=>requestAnimationFrame(async()=>{
+      try{ await loadSurfaces(id==='village'); loadTrack(id) }
       catch(error){
         $('loading').querySelector('p').textContent='Could not load the track. Reload to try again.'
         console.error(error)

@@ -13,9 +13,9 @@ export function veloce() {
       side: T.DoubleSide,
     })
   const paint = new T.MeshPhysicalMaterial({
-    color: 0xe32d0d,
-    metalness: 0.64,
-    roughness: 0.23,
+    color: 0xb51c09,
+    metalness: 0.48,
+    roughness: 0.21,
     clearcoat: 1,
     clearcoatRoughness: 0.09,
     side: T.DoubleSide,
@@ -30,7 +30,7 @@ export function veloce() {
     color: 0x365465,
     roughness: 0.09,
     transparent: true,
-    opacity: 0.51,
+    opacity: 0.74,
     metalness: 0.35,
     side: T.DoubleSide,
     depthWrite: false,
@@ -207,6 +207,18 @@ export function veloce() {
     box(trim, i * 0.073, 0.285, -2.33, 0.016, 0.19, 0.025)
   box(paint, 0, 0.509, 2.166, 1.887, 0.546, 0.154, 0.07)
   box(black, 0, 0.65, 2.226, 1.85, 0.181, 0.044, 0.02)
+  // Rear diffuser, recessed grille, plate and machined edging.
+  box(trim,0,.465,2.249,.62,.215,.026,.025)
+  box(black,0,.469,2.267,.518,.164,.016)
+  for(const s of [-1,1]){
+    for(let i=0;i<6;i++)box(trim,s*.662,.584+i*.019,2.251,.485,.006,.008)
+    box(trim,s*.689,.395,2.249,.42,.022,.019)
+    box(red,s*.815,.397,2.261,.135,.012,.01)
+    box(black,s*.607,.775,2.232,.68,.021,.073)
+    box(alloy,s*.059,.652,2.254,.14,.015,.01).rotation.z=s*.36
+    strip(black,[[s*.927,.714,-.709],[s*.94,.464,-.681],[s*.94,.237,-.54],[s*.91,.23,.29]],.005)
+  }
+  box(trim,0,.787,2.222,1.876,.027,.106)
   box(black, 0, 0.243, 2.154, 1.91, 0.233, 0.223, 0.055)
   for (let i = -2; i <= 2; i++)
     box(trim, i * 0.193, 0.182, 2.226, 0.027, 0.159, 0.175)
@@ -339,6 +351,16 @@ export function veloce() {
       }
     for (const [m, gs] of groups)
       add(parent, mergeGeometries(gs), m).castShadow = m !== glass
+  }
+  if(typeof document!=='undefined'){
+    const canvas=document.createElement('canvas')
+    canvas.width=256;canvas.height=76
+    const ctx=canvas.getContext('2d')
+    ctx.fillStyle='#dadad2';ctx.fillRect(0,0,256,76)
+    ctx.fillStyle='#16253a';ctx.font='bold 48px sans-serif';ctx.textAlign='center'
+    ctx.fillText('CD  730',128,56)
+    const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace
+    add(root,new T.PlaneGeometry(.456,.138),new T.MeshStandardMaterial({map}),0,.465,2.278)
   }
   return {
     root,
