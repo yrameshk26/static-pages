@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { tireGeometry, brakeRotorGeometry } from '../wheel-detail.js'
 
 export function veloce() {
   const root = new T.Group(),
@@ -13,16 +14,16 @@ export function veloce() {
       side: T.DoubleSide,
     })
   const paint = new T.MeshPhysicalMaterial({
-    color: 0xb51c09,
-    metalness: 0.48,
-    roughness: 0.21,
+    color: 0xa42b1b,
+    metalness: 0.36,
+    roughness: 0.26,
     clearcoat: 1,
-    clearcoatRoughness: 0.09,
+    clearcoatRoughness: 0.13,
     side: T.DoubleSide,
   })
   const black = mat(0x101316),
     trim = mat(0x25282a, 0.77, 0.27),
-    rubber = mat(0x161719, 0, 0.83)
+    rubber = mat(0x181719, 0, 0.90)
   const alloy = mat(0xa8acb1, 0.85, 0.22),
     gold = mat(0xff9800),
     seat = mat(0x632c19, 0, 0.62)
@@ -291,11 +292,12 @@ export function veloce() {
       add(parent, new T.CylinderGeometry(r, r, w, 64), m, x * s).rotation.z =
         Math.PI / 2
     }
-    disk(wheel, rubber, 0.345, 0.266, 0)
-    disk(hub, alloy, 0.204, 0.023, 0.137)
+    add(wheel, tireGeometry(0.345, 0.14, 0.232), rubber)
+    add(hub, brakeRotorGeometry(0.204, 0.126).rotateY(s < 0 ? Math.PI : 0), alloy)
     box(gold, s * 0.151, 0, 0.155, 0.042, 0.193, 0.065, 0.016, hub)
     for (const [r, x, m, b] of [
-      [0.31, 0.103, rubber, 0.04],
+      [0.297, 0.139, black, 0.003],
+      [0.313, 0.135, black, 0.002],
       [0.254, 0.146, alloy, 0.01],
       [0.239, 0.145, trim, 0.009],
       [0.067, 0.16, trim, 0.008],
@@ -303,13 +305,6 @@ export function veloce() {
       add(wheel, new T.TorusGeometry(r, b, 10, 64), m, x * s).rotation.y =
         Math.PI / 2
     }
-    for (let j = -2; j <= 2; j++)
-      add(
-        wheel,
-        new T.TorusGeometry(0.345, 0.004, 5, 64),
-        black,
-        j * 0.041,
-      ).rotation.y = Math.PI / 2
     disk(wheel, trim, 0.06, 0.06, 0.163)
     disk(wheel, gold, 0.025, 0.009, 0.198)
     for (let j = 0; j < 10; j++) {
