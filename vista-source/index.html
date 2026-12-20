@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#090c11">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://www.youtube.com https://s.ytimg.com; style-src 'self'; img-src 'self' https:; media-src 'self' https: blob:; connect-src 'self' https:; frame-src https://www.youtube.com; worker-src 'self' blob:; base-uri 'none'; object-src 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta name="description" content="Vista plays YouTube, MP4, and HLS video links in your browser. No Vista account required.">
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./src/style.css">
+<title>Vista · Browser video player</title>
+</head>
+<body>
+<a class="skip" href="#link">Skip to video link</a>
+<header class="mast"><div class="shell top">
+  <a class="brand" href="./" aria-label="Vista home"><img src="./favicon.svg" width="40" height="40" alt=""><span>Vista</span></a>
+  <nav aria-label="Library and preferences">
+    <button type="button" data-panel="recents"><i data-icon="clock"></i><span>Recent</span></button>
+    <button type="button" data-panel="favorites"><i data-icon="star"></i><span>Favorites</span></button>
+    <button type="button" data-panel="settings"><i data-icon="gear"></i><span>Settings</span></button>
+  </nav>
+</div></header>
+<main class="shell">
+  <div class="upper"><h1>Video player</h1><span class="park"><b></b> Park before watching</span></div>
+  <section class="stage" id="stage" aria-label="Video player">
+    <div class="mount" id="mount" hidden></div>
+    <div class="poster" id="poster">
+      <button type="button" id="poster-play" class="big-play" aria-label="Play featured video"><i data-icon="play"></i></button>
+      <div class="feature"><div class="eyebrow" id="feature-kicker">FEATURED · EARTH FROM ORBIT</div><h2 id="feature-title">Earth from Space in 4K</h2><p id="feature-meta"><i data-icon="youtube"></i> NASA Johnson <span class="badge">4K source</span></p></div>
+      <small class="credit">Earth imagery: NASA Goddard / Joshua Stevens</small>
+    </div>
+    <div id="player-tools" class="player-tools">
+      <button id="favorite" type="button" title="Favorite" aria-label="Add to favorites" aria-pressed="false"><i data-icon="star"></i></button>
+      <button id="fullscreen" type="button" title="Fullscreen" aria-label="Fullscreen"><i data-icon="expand"></i></button>
+    </div>
+    <div class="notice" id="notice" hidden>
+      <span class="eyebrow" id="notice-kind">PLAYBACK</span><p id="notice-text" role="status"></p>
+      <div class="actions"><button id="retry" type="button" hidden>Retry</button><a id="notice-open" target="_blank" rel="noopener noreferrer" hidden>Open original ↗</a><button id="test-switch" type="button" hidden>Test clips</button><button type="button" data-panel="diagnostics" id="notice-diag" hidden>Diagnostics</button></div>
+    </div>
+    <div id="native-controls" class="native-controls" hidden>
+      <input id="seek" type="range" aria-label="Playback progress" min="0" max="1" value="0" step="0.1">
+      <div class="transport">
+        <button id="toggle" type="button" aria-label="Pause"><i data-icon="pause"></i></button>
+        <button id="rewind" type="button" aria-label="Back 10 seconds">−10</button>
+        <button id="forward" type="button" aria-label="Forward 10 seconds">+10</button>
+        <span id="readout">0:00 / 0:00</span><span id="buffered"></span>
+        <button id="live" type="button" hidden>Go live</button>
+        <button id="mute" type="button" aria-label="Mute"><i data-icon="volume"></i></button>
+        <input id="volume" type="range" min="0" max="100" aria-label="Volume">
+        <button id="speed" type="button" aria-label="Playback speed">1×</button>
+        <button id="quality" type="button" hidden>Auto</button>
+        <button id="native-fullscreen" type="button" aria-label="Fullscreen"><i data-icon="expand"></i></button>
+      </div>
+    </div>
+  </section>
+  <div class="source-line" id="source-line" hidden><span id="source-name"></span><button type="button" id="source-favorite" aria-pressed="false"><i data-icon="star"></i> Favorite</button><a id="original" target="_blank" rel="noopener noreferrer">Open original ↗</a></div>
+  <form id="source-form" class="source-form" novalidate>
+    <label class="sr" for="link">Video URL</label>
+    <div class="link-wrap"><i data-icon="link"></i><input id="link" type="url" placeholder="Paste a YouTube, MP4 or HLS link" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="4096"><button id="paste" type="button" title="Paste link"><i data-icon="clipboard"></i><span>Paste</span></button></div>
+    <button class="primary" type="submit"><i data-icon="play"></i> Play</button>
+  </form>
+  <p class="form-note" id="form-note" role="status"></p>
+  <section id="clips" class="clips" aria-labelledby="clips-title">
+    <div class="clips-head"><div><span class="eyebrow">PLAYBACK LAB</span><h2 id="clips-title">Test clips</h2></div><button type="button" data-panel="playlist"><i data-icon="list"></i> My playlist</button></div>
+    <p>Check which formats work on this screen.</p>
+    <div class="tiles">
+      <button type="button" data-sample="youtube"><img loading="lazy" src="./images/earth-poster.webp" width="108" height="76" alt=""><span><small>01 · YOUTUBE</small><strong>Earth from Space</strong><span>Official embed</span></span><i data-icon="play"></i></button>
+      <button type="button" data-sample="mp4"><img loading="lazy" src="./images/flower.webp" width="108" height="76" alt=""><span><small>02 · MP4</small><strong>Flower</strong><span>Native video</span></span><i data-icon="play"></i></button>
+      <button type="button" data-sample="hls"><img loading="lazy" src="./images/flower.webp" width="108" height="76" alt=""><span><small>03 · HLS</small><strong>Flower Stream</strong><span>Adaptive streaming format</span></span><i data-icon="play"></i></button>
+    </div>
+  </section>
+</main>
+<footer class="shell footer"><span><i data-icon="shield"></i> For passenger/parked use only. Do not watch while driving.</span><button type="button" data-panel="diagnostics">Diagnostics</button></footer>
+<dialog id="dialog" aria-labelledby="panel-title"><div class="dialog-head"><h2 id="panel-title"></h2><button id="close-panel" aria-label="Close" type="button"><i data-icon="x"></i></button></div><div id="panel-body"></div></dialog>
+<noscript><p class="shell">Vista needs JavaScript for playback controls and media handling.</p></noscript>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
